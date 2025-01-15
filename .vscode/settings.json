@@ -3,5 +3,6 @@
         "activityBar.background": "#2D3007",
         "titleBar.activeBackground": "#3F430A",
         "titleBar.activeForeground": "#FAFBE6"
-    }
+    },
+    "git.ignoreLimitWarning": true
 }
