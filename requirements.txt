@@ -7,3 +7,4 @@ ipykernel
 jupyterlab
 polars
 prince
+pyarrow
