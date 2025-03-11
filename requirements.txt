@@ -8,3 +8,9 @@ jupyterlab
 polars
 prince
 pyarrow
+qiskit
+qiskit-machine-learning
+scikit-learn
+numpy
+qiskit-algorithms
+ucimlrepo

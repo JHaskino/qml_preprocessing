@@ -1,0 +1,38 @@
+[
+    {
+        "experiment": 1,
+        "configuration": {
+            "feature_map": "RawFeatureVector",
+            "ansatz": "TwoLocal",
+            "optimizer": "SPSA",
+            "loss": "cross_entropy"
+        },
+        "train_accuracy": 0.3392857142857143,
+        "test_accuracy": 0.3953488372093023,
+        "execution_time_sec": 211.82597422599792
+    },
+    {
+        "experiment": 2,
+        "configuration": {
+            "feature_map": "ZZFeatureMap",
+            "ansatz": "TwoLocal",
+            "optimizer": "COBYLA",
+            "loss": "cross_entropy"
+        },
+        "train_accuracy": 0.4166666666666667,
+        "test_accuracy": 0.2558139534883721,
+        "execution_time_sec": 660.6543619632721
+    },
+    {
+        "experiment": 3,
+        "configuration": {
+            "feature_map": "RawFeatureVector",
+            "ansatz": "TwoLocal",
+            "optimizer": "SPSA",
+            "loss": "cross_entropy"
+        },
+        "train_accuracy": 0.36904761904761907,
+        "test_accuracy": 0.46511627906976744,
+        "execution_time_sec": 208.40821838378906
+    }
+]

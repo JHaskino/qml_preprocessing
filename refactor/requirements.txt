@@ -1,0 +1,15 @@
+pandas
+numpy
+matplotlib
+seaborn
+rich
+ipykernel
+jupyterlab
+polars
+prince
+pyarrow
+qiskit
+qiskit-machine-learning
+scikit-learn
+numpy
+qiskit-algorithms
