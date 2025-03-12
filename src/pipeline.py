@@ -112,31 +112,40 @@ class PreprocessingPipeline1:
         dataset = fetch_ucirepo(id=544)
         X = dataset.data.features
         y = dataset.data.targets
+
         combined_df = X.copy()
         combined_df["NObeyesdad"] = y
+
         if self.sample_fraction is not None:
             combined_df = combined_df.sample(frac=self.sample_fraction, random_state=42)
         self.df = combined_df
+
         print("Data loaded and sampled.")
 
     def transform_data(self):
         """Apply all necessary column transformations."""
+        
         binary_cols = ["family_history_with_overweight", "FAVC", "SMOKE", "SCC"]
         self.df = transform_binary_columns(self.df, binary_cols)
         print("Binary columns transformed.")
+
         categorical_mapping = {
             "CAEC": ["no", "Sometimes", "Frequently", "Always"],
             "CALC": ["no", "Sometimes", "Frequently", "Always"],
         }
+
         self.df = transform_categorical_columns(self.df, ["CAEC", "CALC"], categorical_mapping)
         print("Categorical columns transformed.")
+
         self.df = transform_transportation(self.df)
         print("Transportation column transformed.")
+
         self.df = transform_gender(self.df)
         print("Gender column transformed.")
 
         numeric_cols = ["Age", "FCVC", "NCP", "CH2O", "FAF", "TUE"]
         self.df = round_and_cast_columns(self.df, numeric_cols)
+        
         self.df = round_and_cast_columns(self.df, ["Height"], dtype=pl.Float32)
         print("Numeric columns rounded and cast.")
 
@@ -154,18 +163,22 @@ class PreprocessingPipeline1:
         scaler = StandardScaler().fit(df_pd[num_cols])
         df_scaled_numeric = pd.DataFrame(scaler.transform(df_pd[num_cols]), columns=num_cols)
         print("Numeric features scaled.")
+
         # Concatenate with categorical data
         self.df_scaled = pd.concat([df_scaled_numeric, df_pd[cat_cols]], axis=1)
         print("Categorical data concatenated.")
+        
     def apply_famd(self):
         """Apply FAMD for dimensionality reduction and normalize the results."""
         famd = FAMD(n_components=self.n_features, random_state=self.random_state)
         transformed_data = famd.fit_transform(self.df_scaled)
         print("FAMD applied.")
+        
         # Normalize the transformed data
         minmax_scaler = MinMaxScaler(feature_range=(-1, 1)).fit(transformed_data)
         self.scaled_data = minmax_scaler.transform(transformed_data)
         print("Transformed data normalized.")
+
     def split_data(self):
         """Perform train-test split on the processed data."""
         X_train, X_test, y_train, y_test = train_test_split(
@@ -197,15 +210,34 @@ class PreprocessingPipeline:
         self.file_path = file_path
         self.sample_fraction = sample_fraction
 
+    '''    def load_data(self):
+            self.df = pl.read_csv(self.file_path, schema_overrides=SCHEMA_OVERRIDES)
+            self.df = self.df.sample(fraction=self.sample_fraction)
+            print("Data loaded and sampled.")'''
     def load_data(self):
-        self.df = pl.read_csv(self.file_path, schema_overrides=SCHEMA_OVERRIDES)
-        self.df = self.df.sample(fraction=self.sample_fraction)
+        """Load the dataset using Polars and apply initial sampling."""
+        dataset = fetch_ucirepo(id=544)
+        X = dataset.data.features
+        print(X)
+        y = dataset.data.targets
+        print(y)
+        # Convert pandas DataFrames to polars
+        combined_df = pl.from_pandas(X)
+        target_values = y.squeeze().tolist()
+        combined_df = combined_df.with_columns(pl.Series(name="NObeyesdad", values=target_values).cast(pl.Utf8))
+
+        if self.sample_fraction is not None:
+            combined_df = combined_df.sample(fraction=self.sample_fraction, seed=42)
+        self.df = combined_df
+
         print("Data loaded and sampled.")
 
     def transform_data(self):
+
         binary_cols = ["family_history_with_overweight", "FAVC", "SMOKE", "SCC"]
         self.df = transform_binary_columns(self.df, binary_cols)
         print("Binary columns transformed.")
+
         categorical_mapping = {
             "CAEC": ["no", "Sometimes", "Frequently", "Always"],
             "CALC": ["no", "Sometimes", "Frequently", "Always"],

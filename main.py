@@ -55,7 +55,9 @@ def run_experiments(experiments, X_train, X_test, y_train, y_test):
             optimizer=exp_config["optimizer"],
             loss=exp_config["loss"]
         )
+        print("Fitting VQC")
         vqc.fit(X_train, y_train)
+        print("Scoring VQC")
         train_acc = vqc.score(X_train, y_train)
         test_acc = vqc.score(X_test, y_test)
         execution_time = time.time() - start_time
@@ -80,6 +82,7 @@ def run_experiments(experiments, X_train, X_test, y_train, y_test):
             "execution_time": execution_time_str
         }
         results.append(experiment_result)
+        print(f"Completed in {execution_time_str}")
     return results
 
 '''def main():
@@ -135,6 +138,7 @@ def main():
     scaled_data, labels = transformer.transform_features(preprocessed_df)
     X_train, X_test, y_train, y_test = transformer.split_data(scaled_data, labels)
     
+
     # Unpack experiment configurations into a list of VQC configurations
     experiments = unpack_experiments(config["experiments"], n_features)
 
