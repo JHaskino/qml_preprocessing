@@ -1,4 +1,4 @@
-from qiskit.circuit.library import ZZFeatureMap, TwoLocal
+from qiskit.circuit.library import ZZFeatureMap, TwoLocal, RealAmplitudes, EfficientSU2
 from qiskit_algorithms.optimizers import SPSA, COBYLA
 from qiskit_machine_learning.circuit.library import RawFeatureVector
 
@@ -11,7 +11,8 @@ FEATURE_MAPS = {
 
 ANSATZ_MAPS = {
     "TwoLocal": TwoLocal,
-    # Extend with additional ansatz classes if needed
+    "RealAmplitudes": RealAmplitudes,
+    "EfficientSU2": EfficientSU2
 }
 
 OPTIMIZER_MAPS = {
@@ -41,7 +42,7 @@ def extract_ansatz(ansatz_config, num_qubits):
         raise ValueError(f"Unknown ansatz name: {ansatz_config['name']}")
     reps = ansatz_config.get("reps", 3)
     # 'depth' can be used if the ansatz supports it; here, we use reps for TwoLocal
-    return ansatz_class(num_qubits, ['ry', 'rz'], 'cz', reps=reps)
+    return ansatz_class(num_qubits=num_qubits, reps=reps)
 
 def extract_optimizer(optimizer_config):
     """Extract and instantiate an optimizer from its configuration."""

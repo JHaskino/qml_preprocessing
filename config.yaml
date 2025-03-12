@@ -1,9 +1,56 @@
 experiments:
+  # - feature_map:
+  #     name: "RawFeatureVector"
+  #     dimension: null   # Fall back on FAMD's n_features
+  #   ansatz:
+  #     name: "TwoLocal"
+  #     reps: 4
+  #     depth: 2
+  #   optimizer:
+  #     name: "SPSA"
+  #     maxiter: 300
+  #     learning_rate: null  # Not used by SPSA in this case
+  #   loss:
+  #     name: "cross_entropy"
+  #     optimizer_iters: null
+  #     reps: null
+
+  # - feature_map:
+  #     name: "ZZFeatureMap"
+  #     dimension: 8       # Explicitly provided dimension
+  #   ansatz:
+  #     name: "TwoLocal"
+  #     reps: 4
+  #     depth: 2
+  #   optimizer:
+  #     name: "COBYLA"
+  #     maxiter: 300
+  #     learning_rate: null  # Not used by COBYLA in this case
+  #   loss:
+  #     name: "cross_entropy"
+  #     optimizer_iters: null
+  #     reps: null
+
+  # - feature_map:
+  #     name: "RawFeatureVector"
+  #     dimension: 8       # Provided explicit dimension
+  #   ansatz:
+  #     name: "TwoLocal"
+  #     reps: 4
+  #     depth: 2
+  #   optimizer:
+  #     name: "SPSA"
+  #     maxiter: 300
+  #     learning_rate: null
+  #   loss:
+  #     name: "cross_entropy"
+  #     optimizer_iters: null
+  #     reps: null  
   - feature_map:
       name: "RawFeatureVector"
       dimension: null   # Fall back on FAMD's n_features
     ansatz:
-      name: "TwoLocal"
+      name: "RealAmplitudes"
       reps: 4
       depth: 2
     optimizer:
@@ -15,31 +62,31 @@ experiments:
       optimizer_iters: null
       reps: null
 
+  # - feature_map:
+  #     name: "RawFeatureVector"
+  #     dimension: null
+  #   ansatz:
+  #     name: "RealAmplitudes"
+  #     reps: 4
+  #     depth: 2
+  #   optimizer:
+  #     name: "COBYLA"
+  #     maxiter: 300
+  #     learning_rate: null
+  #   loss:
+  #     name: "cross_entropy"
+  #     optimizer_iters: null
+  #     reps: null
+
   - feature_map:
-      name: "ZZFeatureMap"
-      dimension: 8       # Explicitly provided dimension
+      name: "RawFeatureVector"
+      dimension: null
     ansatz:
-      name: "TwoLocal"
+      name: "EfficientSU2"
       reps: 4
       depth: 2
     optimizer:
       name: "COBYLA"
-      maxiter: 300
-      learning_rate: null  # Not used by COBYLA in this case
-    loss:
-      name: "cross_entropy"
-      optimizer_iters: null
-      reps: null
-
-  - feature_map:
-      name: "RawFeatureVector"
-      dimension: 8       # Provided explicit dimension
-    ansatz:
-      name: "TwoLocal"
-      reps: 4
-      depth: 2
-    optimizer:
-      name: "SPSA"
       maxiter: 300
       learning_rate: null
     loss:
@@ -47,8 +94,26 @@ experiments:
       optimizer_iters: null
       reps: null
 
+  # - feature_map:
+  #     name: "RawFeatureVector"
+  #     dimension: null
+  #   ansatz:
+  #     name: "EfficientSU2"
+  #     reps: 4
+  #     depth: 2
+  #   optimizer:
+  #     name: "SPSA"
+  #     maxiter: 300
+  #     learning_rate: null
+  #   loss:
+  #     name: "cross_entropy"
+  #     optimizer_iters: null
+  #     reps: null
+
 dataset:
   file_path: "data/obesity_data.csv"
-  sample_fraction: 0.1
+  sample_fraction: 0.6
   test_size: 0.2
   target_column: "NObeyesdad"
+  n_components: 8
+  n_iterations: 10

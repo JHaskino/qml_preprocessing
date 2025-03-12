@@ -1,7 +1,7 @@
 from src.pipeline import PreprocessingPipeline
 from src.experiments import run_vqc_experiment
 from sklearn.linear_model import LogisticRegression
-from sklearn.tree import DecisionTreeClassifier
+from sklearn.metrics import accuracy_score, classification_report
 import json
 import yaml
 import time
@@ -60,6 +60,11 @@ def run_experiments(experiments, X_train, X_test, y_train, y_test):
         print("Scoring VQC")
         train_acc = vqc.score(X_train, y_train)
         test_acc = vqc.score(X_test, y_test)
+
+        y_pred = vqc.predict(X_test)
+        
+        print(accuracy_score(y_test, y_pred))
+        print(classification_report(y_test, y_pred))
         execution_time = time.time() - start_time
 
         # Convert execution time to minutes and seconds
@@ -117,6 +122,7 @@ def main():
     
     dataset_config = config["dataset"]
     n_features = dataset_config.get("n_components", 8)
+    n_iterations = dataset_config.get("n_iterations", 10)
     # Run the preprocessing pipeline
     pipeline = PreprocessingPipeline(
         file_path=dataset_config["file_path"],
@@ -131,9 +137,9 @@ def main():
     transformer = DataTransformer(
         target_column=target_column,
         n_components=n_features,
+        n_iterations=n_iterations,
         test_size=dataset_config.get("test_size", 0.2)
     )
-    
     # Transform features using FAMD and perform train-test split
     scaled_data, labels = transformer.transform_features(preprocessed_df)
     X_train, X_test, y_train, y_test = transformer.split_data(scaled_data, labels)

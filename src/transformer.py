@@ -10,9 +10,10 @@ class DataTransformer:
     The target column is specified in the configuration so that this module works
     with any preprocessed dataset.
     """
-    def __init__(self, target_column: str, n_components: int = 8, test_size: float = 0.2):
+    def __init__(self, target_column: str, n_components: int = 8, n_iterations: int = 10, test_size: float = 0.2):
         self.target_column = target_column
         self.n_components = n_components
+        self.n_iterations = n_iterations
         self.test_size = test_size
 
     def transform_features(self, df: pd.DataFrame):
@@ -38,7 +39,7 @@ class DataTransformer:
         df_scaled = pd.concat([df_scaled_numeric, df[cat_cols]], axis=1)
 
         # Apply FAMD transformation
-        famd = FAMD(n_components=self.n_components)
+        famd = FAMD(n_components=self.n_components, n_iter=self.n_iterations)
         transformed_data = famd.fit_transform(df_scaled)
         
         # Normalize the transformed data
