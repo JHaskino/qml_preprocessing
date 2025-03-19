@@ -3,16 +3,12 @@ from sklearn.metrics import accuracy_score, classification_report
 import json
 import yaml
 from qiskit_machine_learning.algorithms.classifiers import VQC
-from src.parse_config import unpack_experiments
+from src.parse_config import parse_config
 import numpy as np
 import matplotlib.pyplot as plt
 from typing import Callable
 from pathlib import Path
 import time
-
-from qiskit.circuit.library import ZZFeatureMap, TwoLocal, RealAmplitudes, EfficientSU2
-from qiskit_algorithms.optimizers import SPSA, COBYLA
-from qiskit_machine_learning.circuit.library import RawFeatureVector
 
 
 
@@ -47,6 +43,7 @@ def create_callback(experiment_idx: int, timestamp: str) -> Callable[[np.ndarray
     callback.save_plot = save_plot
     return callback
 
+
 def run_experiments(experiments, X_train, X_test, y_train, y_test, timestamp):
     """
     Loop through the experiments, build a VQC for each configuration,
@@ -68,9 +65,6 @@ def run_experiments(experiments, X_train, X_test, y_train, y_test, timestamp):
         start_time = time.time()
         # Create callback for this experiment
         callback = create_callback(idx, timestamp)
-        # optimizer = COBYLA(maxiter=300) 
-        # feature_map = ZZFeatureMap(feature_dimension=X_train.shape[1])
-        # ansatz = RealAmplitudes(num_qubits=X_train.shape[1], reps=6)
         vqc = VQC(
             feature_map=exp_config["feature_map"],
             ansatz=exp_config["ansatz"],
@@ -99,9 +93,18 @@ def run_experiments(experiments, X_train, X_test, y_train, y_test, timestamp):
 
         # Create a readable configuration dictionary
         config_details = {
-            "feature_map": exp_config["feature_map"].__class__.__name__,
-            "ansatz": exp_config["ansatz"].__class__.__name__,
-            "optimizer": exp_config["optimizer"].__class__.__name__,
+            "feature_map": {
+                "name": exp_config["feature_map"].__class__.__name__,
+                "config": exp_config["yaml_config"]["feature_map"]
+            },
+            "ansatz": {
+                "name": exp_config["ansatz"].__class__.__name__,
+                "config": exp_config["yaml_config"]["ansatz"]
+            },
+            "optimizer": {
+                "name": exp_config["optimizer"].__class__.__name__,
+                "config": exp_config["yaml_config"]["optimizer"]
+            },
             "loss": exp_config["loss"]
         }
 
@@ -121,15 +124,15 @@ def main():
     # Load configuration from YAML file
     with open("config.yaml", "r") as file:
         config = yaml.safe_load(file)
-    
-    dataset_config = config["dataset"]
-    pipeline = PreprocessingPipeline(sample_fraction=dataset_config.get("sample_fraction", 0.1))
+        
+    # Unpack experiment configurations into a list of VQC configurations
+    experiments, sample_fraction, n_features, n_iter = parse_config(config)
+
+    pipeline = PreprocessingPipeline(sample_fraction=sample_fraction, n_features=n_features, n_iter=n_iter)
 
     X_train, X_test, y_train, y_test = pipeline.run_pipeline()
 
-    # Unpack experiment configurations into a list of VQC configurations
-    experiments = unpack_experiments(config["experiments"], n_features=X_train.shape[1])
-
+    
     # Generate a timestamp for the results filename
     timestamp = time.strftime("%Y%m%d%H%M")
 
