@@ -1,62 +1,88 @@
 from src.pipeline import PreprocessingPipeline
-from src.experiments import run_vqc_experiment
-from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, classification_report
 import json
 import yaml
-import time
 from qiskit_machine_learning.algorithms.classifiers import VQC
 from src.parse_config import unpack_experiments
-from src.transformer import DataTransformer
+import numpy as np
+import matplotlib.pyplot as plt
+from typing import Callable
+from pathlib import Path
+import time
+
+from qiskit.circuit.library import ZZFeatureMap, TwoLocal, RealAmplitudes, EfficientSU2
+from qiskit_algorithms.optimizers import SPSA, COBYLA
+from qiskit_machine_learning.circuit.library import RawFeatureVector
 
 
-'''
-def run_classical_experiment(X_train, X_test, y_train, y_test):
-    Run a conventional classifier (Logistic Regression in this example)
-    on the preprocessed dataset.
-    """
-    Returns:
-        Tuple of (train_accuracy, test_accuracy)
-    """
-    clf = LogisticRegression(max_iter=1000, random_state=42)
-    clf.fit(X_train, y_train)
-    train_accuracy = clf.score(X_train, y_train)
-    test_accuracy = clf.score(X_test, y_test)
-    return train_accuracy, test_accuracy
 
-def run_decision_tree_experiment(X_train, X_test, y_train, y_test):
+def create_callback(experiment_idx: int, timestamp: str) -> Callable[[np.ndarray, float], None]:
     """
-    Run a Decision Tree classifier on the preprocessed dataset.
+    Creates a callback function for tracking VQC optimization progress.
     
-    Returns:
-        Tuple of (train_accuracy, test_accuracy)
+    Args:
+        experiment_idx: Index of the current experiment
+        timestamp: Timestamp string for file naming
     """
-    clf = DecisionTreeClassifier(random_state=42)
-    clf.fit(X_train, y_train)
-    train_accuracy = clf.score(X_train, y_train)
-    test_accuracy = clf.score(X_test, y_test)
-    return train_accuracy, test_accuracy
+    values = []
+    
+    def callback(weights: np.ndarray, value: float) -> None:
+        values.append(value)
+        print(f"Iteration: {len(values)}, Loss: {value}")  # Debugging
+    def save_plot():
+        plt.figure(figsize=(10, 6))
+        plt.plot(values, label='Loss value')
+        plt.xlabel('Iteration')
+        plt.ylabel('Loss')
+        plt.title(f'VQC Training Progress - Experiment {experiment_idx + 1}')
+        plt.legend()
+        
+        # Create results directory if it doesn't exist
+        Path("results").mkdir(exist_ok=True)
+        
+        # Save the plot
+        plt.savefig(f'results/plots/callback_plot_{experiment_idx + 1}_{timestamp}.png')
+        plt.close()
+    
+    callback.save_plot = save_plot
+    return callback
 
-'''
-
-def run_experiments(experiments, X_train, X_test, y_train, y_test):
+def run_experiments(experiments, X_train, X_test, y_train, y_test, timestamp):
     """
     Loop through the experiments, build a VQC for each configuration,
     train and evaluate the model, and then return the results.
     """
+    # Ensure data is in the right format
+    print(X_train.head())
+    X_train = X_train.astype(np.float64) if hasattr(X_train, "astype") else np.array(X_train, dtype=np.float64)
+    X_test = X_test.astype(np.float64) if hasattr(X_test, "astype") else np.array(X_test, dtype=np.float64)
+    
+    # Convert labels to numpy arrays if needed
+    y_train = y_train.to_numpy() if hasattr(y_train, "to_numpy") else np.array(y_train)
+    y_test = y_test.to_numpy() if hasattr(y_test, "to_numpy") else np.array(y_test)
+    print(experiments)
     results = []
     for idx, exp_config in enumerate(experiments):
         print(f"Experiment {idx + 1} of {len(experiments)}")
 
         start_time = time.time()
+        # Create callback for this experiment
+        callback = create_callback(idx, timestamp)
+        # optimizer = COBYLA(maxiter=300) 
+        # feature_map = ZZFeatureMap(feature_dimension=X_train.shape[1])
+        # ansatz = RealAmplitudes(num_qubits=X_train.shape[1], reps=6)
         vqc = VQC(
             feature_map=exp_config["feature_map"],
             ansatz=exp_config["ansatz"],
             optimizer=exp_config["optimizer"],
-            loss=exp_config["loss"]
+            loss=exp_config["loss"],
+            callback=callback
         )
         print("Fitting VQC")
         vqc.fit(X_train, y_train)
+        # Save the training progress plot
+        callback.save_plot()
+        
         print("Scoring VQC")
         train_acc = vqc.score(X_train, y_train)
         test_acc = vqc.score(X_test, y_test)
@@ -64,7 +90,7 @@ def run_experiments(experiments, X_train, X_test, y_train, y_test):
         y_pred = vqc.predict(X_test)
         
         print(accuracy_score(y_test, y_pred))
-        print(classification_report(y_test, y_pred))
+        print(classification_report(y_test, y_pred, zero_division=0))
         execution_time = time.time() - start_time
 
         # Convert execution time to minutes and seconds
@@ -79,6 +105,7 @@ def run_experiments(experiments, X_train, X_test, y_train, y_test):
             "loss": exp_config["loss"]
         }
 
+
         experiment_result = {
             "experiment": idx + 1,
             "configuration": config_details,
@@ -90,69 +117,24 @@ def run_experiments(experiments, X_train, X_test, y_train, y_test):
         print(f"Completed in {execution_time_str}")
     return results
 
-'''def main():
-    # Load experiment configurations from YAML file
-    with open("config.yaml", "r") as file:
-        config = yaml.safe_load(file)
-
-    # Prepare the dataset using the custom preprocessing pipeline (FAMD based)
-    dataset_config = config["dataset"]
-    pipeline = PreprocessingPipeline(
-        file_path=dataset_config["file_path"],
-        sample_fraction=dataset_config.get("sample_fraction", 0.1),
-        n_features=8,  # Default value; adjust as needed
-        test_size=dataset_config.get("test_size", 0.2)
-    )
-    X_train, X_test, y_train, y_test, n_features = pipeline.run_pipeline()
-    
-    # Unpack experiment configurations into a list of VQC configurations
-    experiments = unpack_experiments(config["experiments"], n_features)
-    
-    # Run each experiment sequentially
-    results = run_experiments(experiments, X_train, X_test, y_train, y_test)
-    
-    # Print out the results for each experiment
-    for res in results:
-        print(f"Experiment {res['experiment']}: Train Accuracy = {res['train_accuracy']:.4f}, "f"Test Accuracy = {res['test_accuracy']:.4f}")'''
-
 def main():
     # Load configuration from YAML file
     with open("config.yaml", "r") as file:
         config = yaml.safe_load(file)
     
     dataset_config = config["dataset"]
-    n_features = dataset_config.get("n_components", 8)
-    n_iterations = dataset_config.get("n_iterations", 10)
-    # Run the preprocessing pipeline
-    pipeline = PreprocessingPipeline(
-        file_path=dataset_config["file_path"],
-        sample_fraction=dataset_config.get("sample_fraction", 0.1)
-    )
-    preprocessed_polars_df = pipeline.run_pipeline()
-    # Convert the Polars DataFrame to a pandas DataFrame for FAMD processing
-    preprocessed_df = preprocessed_polars_df.to_pandas()
-    
-    # Create a DataTransformer instance using the target column defined in the config
-    target_column = dataset_config["target_column"]
-    transformer = DataTransformer(
-        target_column=target_column,
-        n_components=n_features,
-        n_iterations=n_iterations,
-        test_size=dataset_config.get("test_size", 0.2)
-    )
-    # Transform features using FAMD and perform train-test split
-    scaled_data, labels = transformer.transform_features(preprocessed_df)
-    X_train, X_test, y_train, y_test = transformer.split_data(scaled_data, labels)
-    
+    pipeline = PreprocessingPipeline(sample_fraction=dataset_config.get("sample_fraction", 0.1))
+
+    X_train, X_test, y_train, y_test = pipeline.run_pipeline()
 
     # Unpack experiment configurations into a list of VQC configurations
-    experiments = unpack_experiments(config["experiments"], n_features)
-
-    # Run each experiment sequentially
-    results = run_experiments(experiments, X_train, X_test, y_train, y_test)
+    experiments = unpack_experiments(config["experiments"], n_features=X_train.shape[1])
 
     # Generate a timestamp for the results filename
     timestamp = time.strftime("%Y%m%d%H%M")
+
+    # Run each experiment sequentially
+    results = run_experiments(experiments, X_train, X_test, y_train, y_test, timestamp)
 
     # Write results to a JSON file with a timestamp in the filename
     results_filename = f"results/experiment_results_{timestamp}.json"
@@ -162,7 +144,6 @@ def main():
     # Print out the results for each experiment
     for res in results:
         print(f"Experiment {res['experiment']}: Train Accuracy = {res['train_accuracy']:.4f}, "f"Test Accuracy = {res['test_accuracy']:.4f}")
-
 
 
 if __name__ == "__main__":

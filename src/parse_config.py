@@ -55,6 +55,7 @@ def extract_optimizer(optimizer_config):
     if optimizer_config["name"] == "SPSA":
         return optimizer_class(maxiter=maxiter)
     elif optimizer_config["name"] == "COBYLA":
+        print(maxiter)
         return optimizer_class(maxiter=maxiter)
     else:
         return optimizer_class(maxiter=maxiter, learning_rate=learning_rate)
@@ -70,6 +71,8 @@ def unpack_experiments(experiments_config, n_features):
     
     Returns a list of dictionaries with proper Qiskit objects.
     """
+
+    print(experiments_config)
     experiments = []
     for model in experiments_config:
         fm = extract_featuremap(model["feature_map"], n_features)
