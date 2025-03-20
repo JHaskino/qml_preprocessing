@@ -43,6 +43,56 @@ experiments:
   #     rhobeg: 1.0
 
 
+  # - feature_map:
+  #     name: "RawFeatureVector"
+  #   ansatz:
+  #     name: "RealAmplitudes"
+  #     reps: 2
+  #     entanglement: "full"
+  #   optimizer:
+  #     name: "SPSA"
+  #     maxiter: 50
+  #     learning_rate: 0.01
+  #     perturbation: 0.1
+  #     blocking: true
+  #   loss:
+  #     name: "cross_entropy"
+
+  - feature_map:
+      name: "RawFeatureVector"
+    ansatz:
+      name: "RealAmplitudes"
+      reps: 2
+      entanglement: "linear"
+    optimizer:
+      name: "COBYLA"
+      maxiter: 150
+    loss:
+      name: "cross_entropy"
+  - feature_map:
+      name: "RawFeatureVector"
+    ansatz:
+      name: "RealAmplitudes"
+      reps: 3
+      entanglement: "linear"
+    optimizer:
+      name: "COBYLA"
+      maxiter: 150
+    loss:
+      name: "cross_entropy"
+
+  - feature_map:
+      name: "RawFeatureVector"
+    ansatz:
+      name: "RealAmplitudes"
+      reps: 4
+      entanglement: "linear"
+    optimizer:
+      name: "COBYLA"
+      maxiter: 150
+    loss:
+      name: "cross_entropy"
+
   - feature_map:
       name: "RawFeatureVector"
     ansatz:
@@ -50,12 +100,51 @@ experiments:
       reps: 2
       entanglement: "full"
     optimizer:
-      name: "SPSA"
-      maxiter: 50
-      learning_rate: 0.01
-      perturbation: 0.1
+      name: "COBYLA"
+      maxiter: 150
     loss:
       name: "cross_entropy"
+
+
+  - feature_map:
+      name: "RawFeatureVector"
+    ansatz:
+      name: "RealAmplitudes"
+      reps: 3
+      entanglement: "full"
+    optimizer:
+      name: "COBYLA"
+      maxiter: 150
+    loss:
+      name: "cross_entropy"
+
+
+  - feature_map:
+      name: "RawFeatureVector"
+    ansatz:
+      name: "RealAmplitudes"
+      reps: 4
+      entanglement: "full"
+    optimizer:
+      name: "COBYLA"
+      maxiter: 150
+    loss:
+      name: "cross_entropy"
+
+
+
+  - feature_map:
+      name: "RawFeatureVector"
+    ansatz:
+      name: "RealAmplitudes"
+      reps: 2
+      entanglement: "linear"
+    optimizer:
+      name: "COBYLA"
+      maxiter: 150
+    loss:
+      name: "cross_entropy"
+
 
   - feature_map:
       name: "RawFeatureVector"
@@ -65,113 +154,128 @@ experiments:
       entanglement: "linear"
     optimizer:
       name: "COBYLA"
-      maxiter: 50
+      maxiter: 150
     loss:
       name: "cross_entropy"
 
-  - feature_map:
-      name: "RawFeatureVector"
-    ansatz:
-      name: "EfficientSU2"
-      reps: 2
-      entanglement: "full"
-    optimizer:
-      name: "SPSA"
-      maxiter: 50
-      learning_rate: 0.02
-    loss:
-      name: "cross_entropy"
-
-  - feature_map:
-      name: "RawFeatureVector"
-    ansatz:
-      name: "TwoLocal"
-      reps: 2
-      rotation_blocks: ["ry", "rz"]
-      entanglement: "full"
-    optimizer:
-      name: "COBYLA"
-      maxiter: 50
-    loss:
-      name: "cross_entropy"
 
   - feature_map:
       name: "RawFeatureVector"
     ansatz:
       name: "RealAmplitudes"
-      reps: 1
-      entanglement: "circular"
-    optimizer:
-      name: "SPSA"
-      maxiter: 50
-      learning_rate: 0.005
-    loss:
-      name: "cross_entropy"
-
-  - feature_map:
-      name: "RawFeatureVector"
-    ansatz:
-      name: "EfficientSU2"
-      reps: 1
-      entanglement: "linear"
-      su2_gates: ["ry", "rz"]
-    optimizer:
-      name: "COBYLA"
-      maxiter: 50
-    loss:
-      name: "cross_entropy"
-
-  - feature_map:
-      name: "RawFeatureVector"
-    ansatz:
-      name: "TwoLocal"
-      reps: 1
-      rotation_blocks: ["rx", "ry"]
-      entanglement: "full"
-    optimizer:
-      name: "SPSA"
-      maxiter: 50
-      learning_rate: 0.01
-    loss:
-      name: "cross_entropy"
-
-  - feature_map:
-      name: "RawFeatureVector"
-    ansatz:
-      name: "RealAmplitudes"
-      reps: 2
-      entanglement: "reverse_linear"
-    optimizer:
-      name: "COBYLA"
-      maxiter: 50
-    loss:
-      name: "cross_entropy"
-
-  - feature_map:
-      name: "RawFeatureVector"
-    ansatz:
-      name: "EfficientSU2"
-      reps: 3
-      entanglement: "circular"
-    optimizer:
-      name: "SPSA"
-      maxiter: 50
-      learning_rate: 0.015
-    loss:
-      name: "cross_entropy"
-
-  - feature_map:
-      name: "RawFeatureVector"
-    ansatz:
-      name: "TwoLocal"
-      reps: 2
-      rotation_blocks: ["rx"]
+      reps: 4
       entanglement: "linear"
     optimizer:
       name: "COBYLA"
-      maxiter: 50
+      maxiter: 150
     loss:
       name: "cross_entropy"
+  # - feature_map:
+  #     name: "RawFeatureVector"
+  #   ansatz:
+  #     name: "EfficientSU2"
+  #     reps: 2
+  #     entanglement: "full"
+  #   optimizer:
+  #     name: "SPSA"
+  #     maxiter: 50
+  #     learning_rate: 0.02
+  #     blocking: true
+  #   loss:
+  #     name: "cross_entropy"
+
+  # - feature_map:
+  #     name: "RawFeatureVector"
+  #   ansatz:
+  #     name: "TwoLocal"
+  #     reps: 2
+  #     rotation_blocks: ["ry", "rz"]
+  #     entanglement: "full"
+  #   optimizer:
+  #     name: "COBYLA"
+  #     maxiter: 50
+  #   loss:
+  #     name: "cross_entropy"
+
+  # - feature_map:
+  #     name: "RawFeatureVector"
+  #   ansatz:
+  #     name: "RealAmplitudes"
+  #     reps: 1
+  #     entanglement: "circular"
+  #   optimizer:
+  #     name: "SPSA"
+  #     maxiter: 50
+  #     learning_rate: 0.005
+  #     blocking: true
+  #   loss:
+  #     name: "cross_entropy"
+
+  # - feature_map:
+  #     name: "RawFeatureVector"
+  #   ansatz:
+  #     name: "EfficientSU2"
+  #     reps: 1
+  #     entanglement: "linear"
+  #     su2_gates: ["ry", "rz"]
+  #   optimizer:
+  #     name: "COBYLA"
+  #     maxiter: 50
+  #   loss:
+  #     name: "cross_entropy"
+
+  # - feature_map:
+  #     name: "RawFeatureVector"
+  #   ansatz:
+  #     name: "TwoLocal"
+  #     reps: 1
+  #     rotation_blocks: ["rx", "ry"]
+  #     entanglement: "full"
+  #   optimizer:
+  #     name: "SPSA"
+  #     maxiter: 50
+  #     learning_rate: 0.01
+  #   loss:
+  #     name: "cross_entropy"
+
+  # - feature_map:
+  #     name: "RawFeatureVector"
+  #   ansatz:
+  #     name: "RealAmplitudes"
+  #     reps: 2
+  #     entanglement: "reverse_linear"
+  #   optimizer:
+  #     name: "COBYLA"
+  #     maxiter: 50
+  #   loss:
+  #     name: "cross_entropy"
+
+  # - feature_map:
+  #     name: "RawFeatureVector"
+  #   ansatz:
+  #     name: "EfficientSU2"
+  #     reps: 3
+  #     entanglement: "circular"
+  #   optimizer:
+  #     name: "SPSA"
+  #     maxiter: 50
+  #     learning_rate: 0.015
+  #     blocking: true
+  #   loss:
+  #     name: "cross_entropy"
+
+  # - feature_map:
+  #     name: "RawFeatureVector"
+  #   ansatz:
+  #     name: "TwoLocal"
+  #     reps: 2
+  #     rotation_blocks: ["rx"]
+  #     entanglement: "linear"
+  #   optimizer:
+  #     name: "COBYLA"
+  #     maxiter: 50
+  #   loss:
+  #     name: "cross_entropy"
 
 dataset:
   file_path: "data/obesity_data.csv"

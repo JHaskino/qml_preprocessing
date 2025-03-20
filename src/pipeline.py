@@ -1,6 +1,6 @@
 import numpy as np
 import pandas as pd
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import StandardScaler, Normalizer
 from sklearn.model_selection import train_test_split
 from prince import FAMD
 from ucimlrepo import fetch_ucirepo
@@ -91,13 +91,24 @@ class PreprocessingPipeline:
 
         print("FAMD applied")
 
-        # Define final data formats
-        self.X_train = famd_X_train.astype(np.float64)
-        self.X_test = famd_X_test.astype(np.float64)
+        # Convert FAMD output to numpy arrays
+        X_train_array = famd_X_train.astype(np.float64)
+        X_test_array = famd_X_test.astype(np.float64)
+        print(f"Before normalization: X_train min: {np.min(X_train_array):.3f}, max: {np.max(X_train_array):.3f}")
+        print(f"Before normalization: X_test min: {np.min(X_test_array):.3f}, max: {np.max(X_test_array):.3f}")
+
+        # Apply L2 normalization (row-wise) to prepare the data for amplitude encoding
+        normalizer = Normalizer(norm='l2')
+        self.X_train = normalizer.transform(X_train_array)
+        self.X_test = normalizer.transform(X_test_array)
         self.y_train = y_train.to_numpy()
         self.y_test = y_test.to_numpy()
-        print(f"X_train min value: {np.min(self.X_train)}, max value: {np.max(self.X_train)}")
-        print(f"X_test min value: {np.min(self.X_test)}, max value: {np.max(self.X_test)}")
+
+        print(f"After normalization: X_train min: {np.min(self.X_train):.3f}, max: {np.max(self.X_train):.3f}")
+        print(f"After normalization: X_test min: {np.min(self.X_test):.3f}, max: {np.max(self.X_test):.3f}")
+
+        print(f"After normalization: First training sample norm: {np.linalg.norm(self.X_train[0]):.3f}")
+        print(f"Final shapes: X_train: {self.X_train.shape}, X_test: {self.X_test.shape}")
 
     def run_pipeline(self):
         """Loads, samples, splits, scales and performs FAMD on the dataset"""

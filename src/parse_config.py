@@ -66,7 +66,7 @@ OPTIMIZER_MAPS = {
             "learning_rate": None,
             "perturbation": None,
             "blocking": True,
-            "resamplings": 5
+            "resamplings": 1
         }
     },
     "COBYLA": {

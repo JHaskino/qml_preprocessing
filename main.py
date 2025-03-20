@@ -6,7 +6,7 @@ import yaml
 from pathlib import Path
 from sklearn.metrics import accuracy_score, classification_report
 from qiskit_machine_learning.algorithms.classifiers import VQC
-
+import gc
 from src.pipeline import PreprocessingPipeline
 from src.parse_config import parse_config
 
@@ -51,7 +51,11 @@ def run_experiments(experiments: list, X_train, X_test, y_train, y_test, timesta
     # Experiment loop
     for idx, exp_config in enumerate(experiments):
         print(f"Experiment {idx + 1} of {len(experiments)}")
-        print(exp_config["yaml_config"])
+        
+        # Pretty print the YAML config using yaml.dump
+        print("Configuration:")
+        print(yaml.dump(exp_config["yaml_config"], default_flow_style=False, sort_keys=False, indent=2))
+        
         start_time = time.time()
 
         # Create callback
@@ -65,6 +69,8 @@ def run_experiments(experiments: list, X_train, X_test, y_train, y_test, timesta
             loss=exp_config["loss"],
             callback=callback
         )
+
+        print(f"Optimizer Parameters: {exp_config['optimizer'].__dict__}")
         print("Fitting VQC")
 
         # Fit VQC
@@ -116,6 +122,9 @@ def run_experiments(experiments: list, X_train, X_test, y_train, y_test, timesta
             "execution_time": execution_time_str
         }
         results.append(experiment_result)
+
+        del vqc, callback, y_pred
+        gc.collect()
         print(f"Completed in {execution_time_str}")
     return results
 
