@@ -66,7 +66,7 @@ experiments:
       entanglement: "linear"
     optimizer:
       name: "COBYLA"
-      maxiter: 150
+      maxiter: 2
     loss:
       name: "cross_entropy"
   - feature_map:

@@ -18,9 +18,16 @@ def create_callback(experiment_idx: int, timestamp: str):
     
     def callback(weights: np.ndarray, value: float) -> None:
         values.append(value)
-        print(f"Iteration: {len(values)}, Loss: {value:.3f}")
+        # Force flush the output to ensure it appears in remote environments
+        print(f"Iteration: {len(values)}, Loss: {value:.3f}", flush=True)
+        print(f"Values length: {len(values)}", flush=True)
+        print(f"Current loss: {round(value, 3)}", flush=True)
 
     def save_plot():
+        print(f"Saving plot with {len(values)} data points", flush=True)
+        if len(values) == 0:
+            print("WARNING: No values were collected during training!", flush=True)
+            
         plt.figure(figsize=(10, 6))
         plt.plot(values, label='Loss value')
         plt.xlabel('Iteration')
