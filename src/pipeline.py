@@ -7,45 +7,56 @@ from ucimlrepo import fetch_ucirepo
 
 
 class PreprocessingPipeline:
-    def __init__(self, sample_fraction: float = 0.1, test_size: float = 0.2, n_features: int = 16, n_iter: int = 20):
+    def __init__(self, sample_fraction:float=0.1, test_size:float=0.2, n_features:int=16, n_iter:int=20):
         self.sample_fraction = sample_fraction
         self.test_size = test_size
         self.n_features = n_features
         self.n_iter = n_iter
+        self.X_train = None
+        self.X_test = None
+        self.y_train = None
+        self.y_test = None
+        self.famd = None
+        self.df = None
+        self.categorical_cols = ["FCVC", "NCP", "CH2O", "FAF", "TUE"]
 
     def load_data(self):
-        """Load the dataset using pandas and apply initial sampling."""
+        """Load and sample the dataset"""
+
+        # Fetch dataset from UCI repository
         dataset = fetch_ucirepo(id=544)
         X = dataset.data.features
         y = dataset.data.targets
         
-        # Combine features and target into a single DataFrame
+        # Combine features and target into a single dataframe
         combined_df = X.copy()
         combined_df["NObeyesdad"] = y.squeeze()
 
-        if self.sample_fraction is not None:
-            print(f"sample fraction: {self.sample_fraction}")
-            combined_df = combined_df.sample(frac=self.sample_fraction, random_state=42)
+        sampled_df = combined_df.sample(frac=self.sample_fraction, random_state=42)
         
-        # Round numeric columns
-        self.numeric_cols = ["Age", "FCVC", "NCP", "CH2O", "FAF", "TUE"]
-        for col in self.numeric_cols:
-            combined_df[col] = combined_df[col].round(2).astype('int32')
-        
-        combined_df["Height"] = combined_df["Height"].round(2).astype('float32')
+        # Convert categorical columns in numerical format to category type
+        for col in self.categorical_cols:
+            sampled_df[col] = sampled_df[col].round().astype('category')
 
-        self.df = combined_df
-        print("Data loaded and sampled.")
+        # Round and cast numeric columns
+        sampled_df["Age"] = sampled_df["Age"].round(2).astype('int32')
+        sampled_df["Height"] = sampled_df["Height"].round(2).astype('float32')
+
+        self.df = sampled_df
+        print("Data loaded and sampled")
 
     def transform_data(self):
-        # Extract the target column before manipulating the DataFrame
+        # Define the target column
         labels = self.df["NObeyesdad"]
+
         # Remove the target column from the DataFrame
         df_features = self.df.drop(columns=["NObeyesdad"])
         
         # Split the data
         X_train, X_test, y_train, y_test = train_test_split(df_features, labels, test_size=self.test_size, random_state=42)
-        print("data split")
+        print("Data split")
+
+        # Define numeric and categorical columns
         num_cols = X_train.select_dtypes(include=[np.number]).columns
         cat_cols = X_train.select_dtypes(exclude=[np.number]).columns
 
@@ -60,29 +71,28 @@ class PreprocessingPipeline:
         X_train_scaled_numeric = pd.DataFrame(scaler.transform(X_train[num_cols]), columns=num_cols, index=X_train.index)
         X_test_scaled_numeric = pd.DataFrame(scaler.transform(X_test[num_cols]), columns=num_cols, index=X_test.index)
 
-        # Debug: Check row counts before concatenation
-        print("X_train_scaled_numeric shape:", X_train_scaled_numeric.shape)
-        print("X_train[cat_cols] shape:", X_train[cat_cols].shape)
-
-        # Concatenate with categorical columns
+        # Join back with categorical columns
         X_train_scaled = pd.concat([X_train_scaled_numeric, X_train[cat_cols].reset_index(drop=True)], axis=1)
         X_test_scaled = pd.concat([X_test_scaled_numeric, X_test[cat_cols].reset_index(drop=True)], axis=1)
 
-        print("Final X_train_scaled shape:", X_train_scaled.shape)
-        print("Final X_test_scaled shape:", X_test_scaled.shape)
-
-        print("data scaled")
+        print("Data scaled")
+        
+        # Apply FAMD
         famd = FAMD(n_components=self.n_features, n_iter=self.n_iter, random_state=42)
         famd_X_train = famd.fit_transform(X_train_scaled)
+        self.famd = famd
         famd_X_test = famd.transform(X_test_scaled)
 
-        print("famd applied")
+        print("FAMD applied")
+
+        # Define final data formats
         self.X_train = famd_X_train.astype(np.float64)
         self.X_test = famd_X_test.astype(np.float64)
         self.y_train = y_train.to_numpy()
         self.y_test = y_test.to_numpy()
 
     def run_pipeline(self):
+        """Loads, samples, splits, scales and performs FAMD on the dataset"""
         self.load_data()
         self.transform_data()
-        return self.X_train, self.X_test, self.y_train, self.y_test
+        return self.X_train, self.X_test, self.y_train, self.y_test, self.famd

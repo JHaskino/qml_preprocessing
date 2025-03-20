@@ -1,30 +1,26 @@
-from src.pipeline import PreprocessingPipeline
-from sklearn.metrics import accuracy_score, classification_report
 import json
-import yaml
-from qiskit_machine_learning.algorithms.classifiers import VQC
-from src.parse_config import parse_config
+import time
 import numpy as np
 import matplotlib.pyplot as plt
-from typing import Callable
+import yaml
 from pathlib import Path
-import time
+from sklearn.metrics import accuracy_score, classification_report
+from qiskit_machine_learning.algorithms.classifiers import VQC
+
+from src.pipeline import PreprocessingPipeline
+from src.parse_config import parse_config
 
 
 
-def create_callback(experiment_idx: int, timestamp: str) -> Callable[[np.ndarray, float], None]:
-    """
-    Creates a callback function for tracking VQC optimization progress.
-    
-    Args:
-        experiment_idx: Index of the current experiment
-        timestamp: Timestamp string for file naming
-    """
+def create_callback(experiment_idx: int, timestamp: str):
+    """Creates a callback function for tracking VQC progress"""
+
     values = []
     
     def callback(weights: np.ndarray, value: float) -> None:
         values.append(value)
-        print(f"Iteration: {len(values)}, Loss: {value}")  # Debugging
+        print(f"Iteration: {len(values)}, Loss: {value}")
+
     def save_plot():
         plt.figure(figsize=(10, 6))
         plt.plot(values, label='Loss value')
@@ -33,38 +29,36 @@ def create_callback(experiment_idx: int, timestamp: str) -> Callable[[np.ndarray
         plt.title(f'VQC Training Progress - Experiment {experiment_idx + 1}')
         plt.legend()
         
-        # Create results directory if it doesn't exist
-        Path("results").mkdir(exist_ok=True)
+        # Create results directory structure
+        results_dir = Path("results")
+        plots_dir = results_dir / "plots"
+        results_dir.mkdir(exist_ok=True, parents=True)
+        plots_dir.mkdir(exist_ok=True, parents=True)
         
         # Save the plot
-        plt.savefig(f'results/plots/callback_plot_{experiment_idx + 1}_{timestamp}.png')
+        plot_path = plots_dir / f'callback_plot_{experiment_idx + 1}_{timestamp}.png'
+        plt.savefig(plot_path)
         plt.close()
     
     callback.save_plot = save_plot
     return callback
 
 
-def run_experiments(experiments, X_train, X_test, y_train, y_test, timestamp):
-    """
-    Loop through the experiments, build a VQC for each configuration,
-    train and evaluate the model, and then return the results.
-    """
-    # Ensure data is in the right format
-    print(X_train.head())
-    X_train = X_train.astype(np.float64) if hasattr(X_train, "astype") else np.array(X_train, dtype=np.float64)
-    X_test = X_test.astype(np.float64) if hasattr(X_test, "astype") else np.array(X_test, dtype=np.float64)
-    
-    # Convert labels to numpy arrays if needed
-    y_train = y_train.to_numpy() if hasattr(y_train, "to_numpy") else np.array(y_train)
-    y_test = y_test.to_numpy() if hasattr(y_test, "to_numpy") else np.array(y_test)
-    print(experiments)
+def run_experiments(experiments: list, X_train, X_test, y_train, y_test, timestamp: str):
+    """Loop through the experiments, build a VQC for each configuration, train and evaluate the model, then return the results."""
+
     results = []
+
+    # Experiment loop
     for idx, exp_config in enumerate(experiments):
         print(f"Experiment {idx + 1} of {len(experiments)}")
 
         start_time = time.time()
-        # Create callback for this experiment
+
+        # Create callback
         callback = create_callback(idx, timestamp)
+
+        # Define VQC
         vqc = VQC(
             feature_map=exp_config["feature_map"],
             ansatz=exp_config["ansatz"],
@@ -73,21 +67,27 @@ def run_experiments(experiments, X_train, X_test, y_train, y_test, timestamp):
             callback=callback
         )
         print("Fitting VQC")
+
+        # Fit VQC
         vqc.fit(X_train, y_train)
-        # Save the training progress plot
+
+        # Save the progress plot
         callback.save_plot()
-        
+
+        # Score VQC
         print("Scoring VQC")
         train_acc = vqc.score(X_train, y_train)
         test_acc = vqc.score(X_test, y_test)
 
+        # Predict labels
         y_pred = vqc.predict(X_test)
-        
+
+        # Print model performance
         print(accuracy_score(y_test, y_pred))
         print(classification_report(y_test, y_pred, zero_division=0))
+        
+        # Record and convert execution time
         execution_time = time.time() - start_time
-
-        # Convert execution time to minutes and seconds
         minutes, seconds = divmod(execution_time, 60)
         execution_time_str = f"{int(minutes)}m {int(seconds)}s"
 
@@ -108,7 +108,7 @@ def run_experiments(experiments, X_train, X_test, y_train, y_test, timestamp):
             "loss": exp_config["loss"]
         }
 
-
+        # Record experiment results
         experiment_result = {
             "experiment": idx + 1,
             "configuration": config_details,
@@ -122,31 +122,36 @@ def run_experiments(experiments, X_train, X_test, y_train, y_test, timestamp):
 
 def main():
     # Load configuration from YAML file
-    with open("config.yaml", "r") as file:
+    with open("config.yaml", "r", encoding="utf-8") as file:
         config = yaml.safe_load(file)
-        
-    # Unpack experiment configurations into a list of VQC configurations
-    experiments, sample_fraction, n_features, n_iter = parse_config(config)
 
-    pipeline = PreprocessingPipeline(sample_fraction=sample_fraction, n_features=n_features, n_iter=n_iter)
-
-    X_train, X_test, y_train, y_test = pipeline.run_pipeline()
-
-    
     # Generate a timestamp for the results filename
     timestamp = time.strftime("%Y%m%d%H%M")
+        
+    # Unpack preprocessing parameters and experiment configurations
+    experiments, sample_fraction, n_features, n_iter = parse_config(config)
 
-    # Run each experiment sequentially
+    # Define the preprocessing pipeline
+    pipeline = PreprocessingPipeline(sample_fraction=sample_fraction, n_features=n_features, n_iter=n_iter)
+
+    # Run the pipeline
+    X_train, X_test, y_train, y_test, famd = pipeline.run_pipeline()
+
+    # Run each experiment
     results = run_experiments(experiments, X_train, X_test, y_train, y_test, timestamp)
 
-    # Write results to a JSON file with a timestamp in the filename
-    results_filename = f"results/experiment_results_{timestamp}.json"
-    with open(results_filename, "w") as result_file:
+    # Create results directory
+    results_dir = Path("results")
+    results_dir.mkdir(exist_ok=True, parents=True)
+
+    # Write experiment results to a JSON file
+    results_filename = results_dir / f"experiment_results_{timestamp}.json"
+    with open(results_filename, "w", encoding="utf-8") as result_file:
         json.dump(results, result_file, indent=4)
 
-    # Print out the results for each experiment
-    for res in results:
-        print(f"Experiment {res['experiment']}: Train Accuracy = {res['train_accuracy']:.4f}, "f"Test Accuracy = {res['test_accuracy']:.4f}")
+    # Print out accuracy for each experiment
+    for result in results:
+        print(f"Experiment {result['experiment']}: Train Accuracy = {result['train_accuracy']:.4f}, "f"Test Accuracy = {result['test_accuracy']:.4f}")
 
 
 if __name__ == "__main__":
