@@ -32,7 +32,13 @@ class PreprocessingPipeline:
         combined_df = X.copy()
         combined_df["NObeyesdad"] = y.squeeze()
 
-        sampled_df = combined_df.sample(frac=self.sample_fraction, random_state=42)
+        # Drop duplicated rows in the dataset
+        combined_df = combined_df.drop_duplicates()
+
+        duplicate_rows = combined_df.duplicated().sum()
+        print(f"Number of duplicate rows: {duplicate_rows}")
+        
+        sampled_df = combined_df.sample(frac=self.sample_fraction)
         
         # Convert categorical columns in numerical format to category type
         for col in self.categorical_cols:
@@ -52,13 +58,13 @@ class PreprocessingPipeline:
         # Remove the target column from the DataFrame
         df_features = self.df.drop(columns=["NObeyesdad"])
         
+        # Define numeric and categorical columns
+        num_cols = df_features.select_dtypes(include=[np.number]).columns
+        cat_cols = df_features.select_dtypes(exclude=[np.number]).columns
+        
         # Split the data
         X_train, X_test, y_train, y_test = train_test_split(df_features, labels, test_size=self.test_size, random_state=42)
         print("Data split")
-
-        # Define numeric and categorical columns
-        num_cols = X_train.select_dtypes(include=[np.number]).columns
-        cat_cols = X_train.select_dtypes(exclude=[np.number]).columns
 
         # Ensure consistent indexing
         X_train = X_train.reset_index(drop=True)
@@ -90,6 +96,8 @@ class PreprocessingPipeline:
         self.X_test = famd_X_test.astype(np.float64)
         self.y_train = y_train.to_numpy()
         self.y_test = y_test.to_numpy()
+        print(f"X_train min value: {np.min(self.X_train)}, max value: {np.max(self.X_train)}")
+        print(f"X_test min value: {np.min(self.X_test)}, max value: {np.max(self.X_test)}")
 
     def run_pipeline(self):
         """Loads, samples, splits, scales and performs FAMD on the dataset"""

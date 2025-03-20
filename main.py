@@ -11,7 +11,6 @@ from src.pipeline import PreprocessingPipeline
 from src.parse_config import parse_config
 
 
-
 def create_callback(experiment_idx: int, timestamp: str):
     """Creates a callback function for tracking VQC progress"""
 
@@ -19,7 +18,7 @@ def create_callback(experiment_idx: int, timestamp: str):
     
     def callback(weights: np.ndarray, value: float) -> None:
         values.append(value)
-        print(f"Iteration: {len(values)}, Loss: {value}")
+        print(f"Iteration: {len(values)}, Loss: {value:.3f}")
 
     def save_plot():
         plt.figure(figsize=(10, 6))
@@ -52,7 +51,7 @@ def run_experiments(experiments: list, X_train, X_test, y_train, y_test, timesta
     # Experiment loop
     for idx, exp_config in enumerate(experiments):
         print(f"Experiment {idx + 1} of {len(experiments)}")
-
+        print(exp_config["yaml_config"])
         start_time = time.time()
 
         # Create callback
