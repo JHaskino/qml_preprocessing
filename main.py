@@ -13,7 +13,7 @@ from src.parse_config import parse_config
 
 def create_callback(experiment_idx: int, timestamp: str):
     """Creates a callback function for tracking VQC progress"""
-
+    print("Creating callback", flush=True)
     values = []
     
     def callback(weights: np.ndarray, value: float) -> None:

@@ -61,7 +61,7 @@ experiments:
   - feature_map:
       name: "RawFeatureVector"
     ansatz:
-      name: "RealAmplitudes"
+      name: "EfficientSU2"
       reps: 2
       entanglement: "linear"
     optimizer:
@@ -69,10 +69,11 @@ experiments:
       maxiter: 2
     loss:
       name: "cross_entropy"
+
   - feature_map:
       name: "RawFeatureVector"
     ansatz:
-      name: "RealAmplitudes"
+      name: "EfficientSU2"
       reps: 3
       entanglement: "linear"
     optimizer:
@@ -84,7 +85,7 @@ experiments:
   - feature_map:
       name: "RawFeatureVector"
     ansatz:
-      name: "RealAmplitudes"
+      name: "EfficientSU2"
       reps: 4
       entanglement: "linear"
     optimizer:
@@ -93,83 +94,83 @@ experiments:
     loss:
       name: "cross_entropy"
 
-  - feature_map:
-      name: "RawFeatureVector"
-    ansatz:
-      name: "RealAmplitudes"
-      reps: 2
-      entanglement: "full"
-    optimizer:
-      name: "COBYLA"
-      maxiter: 150
-    loss:
-      name: "cross_entropy"
+  # - feature_map:
+  #     name: "RawFeatureVector"
+  #   ansatz:
+  #     name: "RealAmplitudes"
+  #     reps: 2
+  #     entanglement: "full"
+  #   optimizer:
+  #     name: "COBYLA"
+  #     maxiter: 150
+  #   loss:
+  #     name: "cross_entropy"
 
 
-  - feature_map:
-      name: "RawFeatureVector"
-    ansatz:
-      name: "RealAmplitudes"
-      reps: 3
-      entanglement: "full"
-    optimizer:
-      name: "COBYLA"
-      maxiter: 150
-    loss:
-      name: "cross_entropy"
+  # - feature_map:
+  #     name: "RawFeatureVector"
+  #   ansatz:
+  #     name: "RealAmplitudes"
+  #     reps: 3
+  #     entanglement: "full"
+  #   optimizer:
+  #     name: "COBYLA"
+  #     maxiter: 150
+  #   loss:
+  #     name: "cross_entropy"
 
 
-  - feature_map:
-      name: "RawFeatureVector"
-    ansatz:
-      name: "RealAmplitudes"
-      reps: 4
-      entanglement: "full"
-    optimizer:
-      name: "COBYLA"
-      maxiter: 150
-    loss:
-      name: "cross_entropy"
+  # - feature_map:
+  #     name: "RawFeatureVector"
+  #   ansatz:
+  #     name: "RealAmplitudes"
+  #     reps: 4
+  #     entanglement: "full"
+  #   optimizer:
+  #     name: "COBYLA"
+  #     maxiter: 150
+  #   loss:
+  #     name: "cross_entropy"
 
 
 
-  - feature_map:
-      name: "RawFeatureVector"
-    ansatz:
-      name: "RealAmplitudes"
-      reps: 2
-      entanglement: "linear"
-    optimizer:
-      name: "COBYLA"
-      maxiter: 150
-    loss:
-      name: "cross_entropy"
+  # - feature_map:
+  #     name: "RawFeatureVector"
+  #   ansatz:
+  #     name: "RealAmplitudes"
+  #     reps: 2
+  #     entanglement: "linear"
+  #   optimizer:
+  #     name: "COBYLA"
+  #     maxiter: 150
+  #   loss:
+  #     name: "cross_entropy"
 
 
-  - feature_map:
-      name: "RawFeatureVector"
-    ansatz:
-      name: "RealAmplitudes"
-      reps: 3
-      entanglement: "linear"
-    optimizer:
-      name: "COBYLA"
-      maxiter: 150
-    loss:
-      name: "cross_entropy"
+  # - feature_map:
+  #     name: "RawFeatureVector"
+  #   ansatz:
+  #     name: "RealAmplitudes"
+  #     reps: 3
+  #     entanglement: "linear"
+  #   optimizer:
+  #     name: "COBYLA"
+  #     maxiter: 150
+  #   loss:
+  #     name: "cross_entropy"
 
 
-  - feature_map:
-      name: "RawFeatureVector"
-    ansatz:
-      name: "RealAmplitudes"
-      reps: 4
-      entanglement: "linear"
-    optimizer:
-      name: "COBYLA"
-      maxiter: 150
-    loss:
-      name: "cross_entropy"
+  # - feature_map:
+  #     name: "RawFeatureVector"
+  #   ansatz:
+  #     name: "RealAmplitudes"
+  #     reps: 4
+  #     entanglement: "linear"
+  #   optimizer:
+  #     name: "COBYLA"
+  #     maxiter: 150
+  #   loss:
+  #     name: "cross_entropy"
   # - feature_map:
   #     name: "RawFeatureVector"
   #   ansatz:
