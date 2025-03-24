@@ -11,6 +11,16 @@ from src.pipeline import PreprocessingPipeline
 from src.parse_config import parse_config
 
 
+import os
+
+# Set OpenMP threading for Qiskit’s simulators (try 80% of available cores)
+os.environ["OMP_NUM_THREADS"] = str(int(os.cpu_count() * 0.8))  # Example: Use 80% of cores
+os.environ["OPENBLAS_NUM_THREADS"] = os.environ["OMP_NUM_THREADS"]
+os.environ["MKL_NUM_THREADS"] = os.environ["OMP_NUM_THREADS"]
+os.environ["VECLIB_MAXIMUM_THREADS"] = os.environ["OMP_NUM_THREADS"]
+os.environ["NUMEXPR_NUM_THREADS"] = os.environ["OMP_NUM_THREADS"]
+
+
 def create_callback(experiment_idx: int, timestamp: str):
     """Creates a callback function for tracking VQC progress"""
     print("Creating callback", flush=True)
@@ -146,13 +156,15 @@ def main():
     # Unpack preprocessing parameters and experiment configurations
     experiments, sample_fraction, n_features, n_iter = parse_config(config)
 
+    csv_path = Path("data/obesity_dataset.csv")
+    print(csv_path)
     # Define the preprocessing pipeline
-    pipeline = PreprocessingPipeline(sample_fraction=sample_fraction, n_features=n_features, n_iter=n_iter)
+    pipeline = PreprocessingPipeline(sample_fraction=sample_fraction, n_features=n_features, n_iter=n_iter, csv_path=csv_path)
 
     # Run the pipeline
     X_train, X_test, y_train, y_test, famd = pipeline.run_pipeline()
 
-    # Run each experiment
+    # Run each experiments
     results = run_experiments(experiments, X_train, X_test, y_train, y_test, timestamp)
 
     # Create results directory

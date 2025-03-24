@@ -4,14 +4,17 @@ from sklearn.preprocessing import StandardScaler, Normalizer
 from sklearn.model_selection import train_test_split
 from prince import FAMD
 from ucimlrepo import fetch_ucirepo
+from pathlib import Path
+
 
 
 class PreprocessingPipeline:
-    def __init__(self, sample_fraction:float=0.1, test_size:float=0.2, n_features:int=16, n_iter:int=20):
+    def __init__(self, sample_fraction:float=0.1, test_size:float=0.2, n_features:int=16, n_iter:int=20, csv_path:Path=None):
         self.sample_fraction = sample_fraction
         self.test_size = test_size
         self.n_features = n_features
         self.n_iter = n_iter
+        self.csv_path = csv_path
         self.X_train = None
         self.X_test = None
         self.y_train = None
@@ -21,16 +24,24 @@ class PreprocessingPipeline:
         self.categorical_cols = ["FCVC", "NCP", "CH2O", "FAF", "TUE"]
 
     def load_data(self):
-        """Load and sample the dataset"""
-
-        # Fetch dataset from UCI repository
-        dataset = fetch_ucirepo(id=544)
-        X = dataset.data.features
-        y = dataset.data.targets
+        """Load and sample the dataset
+        Args:
+            csv_path: Path to CSV file if data_source is "csv"
+        """
+        if self.csv_path is not None:
+            # Load data from CSV file
+            combined_df = pd.read_csv(self.csv_path)
+            print(combined_df.dtypes)
+        else:
+            print("Fetching dataset from UCI repository")
+            # Fetch dataset from UCI repository
+            dataset = fetch_ucirepo(id=544)
+            X = dataset.data.features
+            y = dataset.data.targets
+            # Combine features and target into a single dataframe
+            combined_df = X.copy()
+            combined_df["NObeyesdad"] = y.squeeze()
         
-        # Combine features and target into a single dataframe
-        combined_df = X.copy()
-        combined_df["NObeyesdad"] = y.squeeze()
 
         # Drop duplicated rows in the dataset
         combined_df = combined_df.drop_duplicates()
@@ -84,7 +95,7 @@ class PreprocessingPipeline:
         print("Data scaled")
         
         # Apply FAMD
-        famd = FAMD(n_components=self.n_features, n_iter=self.n_iter, random_state=42)
+        famd = FAMD(n_components=self.n_features, n_iter=self.n_iter, engine="scipy", random_state=42)
         famd_X_train = famd.fit_transform(X_train_scaled)
         self.famd = famd
         famd_X_test = famd.transform(X_test_scaled)
@@ -111,7 +122,11 @@ class PreprocessingPipeline:
         print(f"Final shapes: X_train: {self.X_train.shape}, X_test: {self.X_test.shape}")
 
     def run_pipeline(self):
-        """Loads, samples, splits, scales and performs FAMD on the dataset"""
+        """Loads, samples, splits, scales and performs FAMD on the dataset
+        
+        Args:
+            csv_path: Path to CSV file if data_source is "csv"
+        """
         self.load_data()
         self.transform_data()
         return self.X_train, self.X_test, self.y_train, self.y_test, self.famd
