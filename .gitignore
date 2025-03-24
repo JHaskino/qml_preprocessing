@@ -4,7 +4,7 @@ __pycache__/*
 .ipynb_checkpoints/*
 test.txt
 refactor/*
-data/*
+data/winequality-white.csv
 results/*
 src/__pycache__/*
 commit_message.txt
