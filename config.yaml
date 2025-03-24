@@ -59,7 +59,9 @@ experiments:
   #     name: "cross_entropy"
 
   - feature_map:
-      name: "RawFeatureVector"
+      name: "ZZFeatureMap"
+      reps: 2
+      entanglement: "full"
     ansatz:
       name: "EfficientSU2"
       reps: 2
@@ -70,29 +72,6 @@ experiments:
     loss:
       name: "cross_entropy"
 
-  - feature_map:
-      name: "RawFeatureVector"
-    ansatz:
-      name: "EfficientSU2"
-      reps: 3
-      entanglement: "linear"
-    optimizer:
-      name: "COBYLA"
-      maxiter: 150
-    loss:
-      name: "cross_entropy"
-
-  - feature_map:
-      name: "RawFeatureVector"
-    ansatz:
-      name: "EfficientSU2"
-      reps: 4
-      entanglement: "linear"
-    optimizer:
-      name: "COBYLA"
-      maxiter: 150
-    loss:
-      name: "cross_entropy"
 
   # - feature_map:
   #     name: "RawFeatureVector"
