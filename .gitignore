@@ -5,6 +5,8 @@ __pycache__/*
 test.txt
 refactor/*
 data/winequality-white.csv
+data/beers.csv
 results/*
 src/__pycache__/*
 commit_message.txt
+src/plots/*

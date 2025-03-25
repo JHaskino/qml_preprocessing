@@ -7,7 +7,7 @@ from pathlib import Path
 from sklearn.metrics import accuracy_score, classification_report
 from qiskit_machine_learning.algorithms.classifiers import VQC
 import gc
-from src.pipeline import PreprocessingPipeline
+from src.pipeline import PreprocessingPipeline, preprocess_iris_data
 from src.parse_config import parse_config
 
 
@@ -30,8 +30,8 @@ def create_callback(experiment_idx: int, timestamp: str):
         values.append(value)
         # Force flush the output to ensure it appears in remote environments
         print(f"Iteration: {len(values)}, Loss: {value:.3f}", flush=True)
-        print(f"Values length: {len(values)}", flush=True)
-        print(f"Current loss: {round(value, 3)}", flush=True)
+        # print(f"Values length: {len(values)}", flush=True)
+        # print(f"Current loss: {round(value, 3)}", flush=True)
 
     def save_plot():
         print(f"Saving plot with {len(values)} data points", flush=True)
@@ -87,7 +87,6 @@ def run_experiments(experiments: list, X_train, X_test, y_train, y_test, timesta
             callback=callback
         )
 
-        print(f"Optimizer Parameters: {exp_config['optimizer'].__dict__}")
         print("Fitting VQC")
 
         # Fit VQC
@@ -145,6 +144,7 @@ def run_experiments(experiments: list, X_train, X_test, y_train, y_test, timesta
         print(f"Completed in {execution_time_str}")
     return results
 
+
 def main():
     # Load configuration from YAML file
     with open("config.yaml", "r", encoding="utf-8") as file:
@@ -154,15 +154,14 @@ def main():
     timestamp = time.strftime("%Y%m%d%H%M")
         
     # Unpack preprocessing parameters and experiment configurations
-    experiments, sample_fraction, n_features, n_iter = parse_config(config)
+    experiments, sample_fraction, n_features, csv_path = parse_config(config)
 
-    csv_path = Path("data/obesity_dataset.csv")
-    print(csv_path)
     # Define the preprocessing pipeline
-    pipeline = PreprocessingPipeline(sample_fraction=sample_fraction, n_features=n_features, n_iter=n_iter, csv_path=csv_path)
+    pipeline = PreprocessingPipeline(sample_fraction=sample_fraction, n_features=n_features, csv_path=csv_path)
 
     # Run the pipeline
     X_train, X_test, y_train, y_test, famd = pipeline.run_pipeline()
+    #X_train, X_test, y_train, y_test = preprocess_iris_data(n_components=n_features)
 
     # Run each experiments
     results = run_experiments(experiments, X_train, X_test, y_train, y_test, timestamp)

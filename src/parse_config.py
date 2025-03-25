@@ -1,6 +1,7 @@
 from qiskit.circuit.library import ZZFeatureMap, TwoLocal, RealAmplitudes, EfficientSU2, PauliFeatureMap
 from qiskit_algorithms.optimizers import SPSA, COBYLA
 from qiskit_machine_learning.circuit.library import RawFeatureVector
+from pathlib import Path
 
 
 """Mapping dictionaries to convert YAML string names into qiskit objects with their parameter profiles"""
@@ -220,9 +221,9 @@ def parse_config(config: dict):
     # Extract dataset parameters
     sample_fraction = config["dataset"]["sample_fraction"]
     n_features = config["dataset"]["n_components"]
-    n_iter = config["dataset"]["n_iterations"]
-    
+    csv_path = Path(config["dataset"]["csv_path"])
+
     # Extract experiment configurations
     experiments = unpack_experiments(config["experiments"], n_features)
 
-    return experiments, sample_fraction, n_features, n_iter
+    return experiments, sample_fraction, n_features, csv_path
