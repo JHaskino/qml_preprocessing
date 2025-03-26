@@ -4,7 +4,6 @@ dataset:
   test_size: 0.2
   target_column: "NObeyesdad"
   n_components: 2
-  n_iterations: 10
 
 experiments:
 
@@ -51,6 +50,9 @@ experiments:
   #     rhobeg: 1.0
 
 
+
+
+
   # - feature_map:
   #     name: "RawFeatureVector"
   #   ansatz:
@@ -67,12 +69,25 @@ experiments:
   #     name: "cross_entropy"
 
   - feature_map:
-      name: "PauliFeatureMap"
-      reps: 5
-      entanglement: "circular"
+      name: "RawFeatureVector"
     ansatz:
-      name: "RealAmplitudes"
-      reps: 5
+      name: "TwoLocal"
+      rotation_blocks: ["ry", "rz"]
+      reps: 8
+      entanglement: "full"
+    optimizer:
+      name: "COBYLA"
+      maxiter: 100
+      rhobeg: 5.0
+    loss:
+      name: "cross_entropy"
+
+  - feature_map:
+      name: "RawFeatureVector"
+    ansatz:
+      name: "TwoLocal"
+      rotation_blocks: ["rz"]
+      reps: 8
       entanglement: "full"
     optimizer:
       name: "COBYLA"
@@ -82,4 +97,59 @@ experiments:
       name: "cross_entropy"
 
 
+  - feature_map:
+      name: "RawFeatureVector"
+    ansatz:
+      name: "TwoLocal"
+      rotation_blocks: ["ry"]
+      reps: 8
+      entanglement: "full"
+    optimizer:
+      name: "COBYLA"
+      maxiter: 100
+      rhobeg: 5.0
+    loss:
+      name: "cross_entropy"
 
+
+  - feature_map:
+      name: "RawFeatureVector"
+    ansatz:
+      name: "EfficientSU2"
+      su2_gates: ["rz"]
+      reps: 8
+      entanglement: "full"
+    optimizer:
+      name: "COBYLA"
+      maxiter: 100
+      rhobeg: 5.0
+    loss:
+      name: "cross_entropy"
+
+        - feature_map:
+      name: "RawFeatureVector"
+    ansatz:
+      name: "EfficientSU2"
+      su2_gates: ["rz", "ry"]
+      reps: 8
+      entanglement: "full"
+    optimizer:
+      name: "COBYLA"
+      maxiter: 100
+      rhobeg: 5.0
+    loss:
+      name: "cross_entropy"
+
+        - feature_map:
+      name: "RawFeatureVector"
+    ansatz:
+      name: "EfficientSU2"
+      su2_gates: ["ry"]
+      reps: 8
+      entanglement: "full"
+    optimizer:
+      name: "COBYLA"
+      maxiter: 100
+      rhobeg: 5.0
+    loss:
+      name: "cross_entropy"
