@@ -16,3 +16,5 @@ qiskit-algorithms
 ucimlrepo
 fbpca
 tensorflow
+imbalanced-learn
+pylatexenc

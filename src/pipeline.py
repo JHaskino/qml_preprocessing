@@ -87,8 +87,7 @@ class PreprocessingPipeline:
         sampled_df = combined_df.sample(frac=self.sample_fraction, random_state=123)
         
         # Convert categorical columns in numerical format to category type
-        for col in self.categorical_cols:
-            sampled_df[col] = sampled_df[col].round().astype('category')
+        sampled_df[self.categorical_cols] = sampled_df[self.categorical_cols].round().astype('category')
 
         # Round and cast numeric columns
         sampled_df["Age"] = sampled_df["Age"].round(2).astype('int32')
@@ -96,8 +95,10 @@ class PreprocessingPipeline:
 
         self.df = sampled_df
         #print("Data loaded and sampled")
+        return self.df
 
     def transform_data(self):
+
         # Define the target column
         labels = self.df["NObeyesdad"]
 
@@ -147,6 +148,8 @@ class PreprocessingPipeline:
         self.X_test = normalizer.transform(X_test_array)
         self.y_train = y_train.to_numpy()
         self.y_test = y_test.to_numpy()
+
+        return self.X_train, self.X_test, self.y_train, self.y_test, self.famd
 
     def run_pipeline(self):
         """Loads, samples, splits, scales and performs FAMD on the dataset

@@ -275,7 +275,7 @@ experiments:
     optimizer:
       name: "SPSA"
       maxiter: 100
-      learning_rate: 1
+      learning_rate: 0.9
       perturbation: 0.1
     loss:
       name: "cross_entropy"

@@ -1,0 +1,4 @@
+- Added feature importance analysis and selection
+- Added covertype, heart disease and titanic datasets
+- Added corresponding preprocessing and feature engineering notebooks
+- Moved classical methods to own module

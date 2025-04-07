@@ -8,5 +8,6 @@ data/winequality-white.csv
 data/beers.csv
 results/*
 src/__pycache__/*
-commit_message.txt
+!commit_message.txt
 src/plots/*
+data/*
