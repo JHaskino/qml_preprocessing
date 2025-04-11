@@ -8,6 +8,17 @@ from sklearn.metrics import accuracy_score, classification_report
 from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.model_selection import GridSearchCV
+from xgboost import XGBClassifier
+from sklearn.preprocessing import OrdinalEncoder
+from prince import FAMD
+
+
+def famd_transform(X_train, X_test, n_components):
+    famd = FAMD(n_components=n_components, random_state=42)
+    famd.fit(X_train)
+    X_train_famd = famd.transform(X_train)
+    X_test_famd = famd.transform(X_test)
+    return X_train_famd, X_test_famd
 
 def knn_classifier(X_train, X_test, y_train, y_test):
     # Define the parameter grid for KNN
@@ -28,9 +39,10 @@ def svm_classifier(X_train, X_test, y_train, y_test):
     # Define the parameter grid for SVM
     param_grid = {
         'C': [0.1, 1, 10, 100],
-        'kernel': ['linear', 'rbf', 'poly'],
+        # 'kernel': ['linear', 'rbf', 'poly'],
+        # 'kernel': ['linear', 'rbf'],
         'gamma': ['scale', 'auto', 0.1, 0.01],
-        'degree': [2, 3]  # Only relevant for poly kernel
+        'degree': [2, 3]
     }
 
     # Initialize the SVM classifier
@@ -73,10 +85,33 @@ def rf_classifier(X_train, X_test, y_train, y_test):
     grid_search(rf, param_grid, X_train, X_test, y_train, y_test)
 
 
+
+def xgb_classifier(X_train, X_test, y_train, y_test):
+    # Define the parameter grid for XGBoost
+    param_grid = {
+    'n_estimators': [100, 200, 300],
+    'max_depth': [3, 5, 7],
+    'learning_rate': [0.01, 0.1, 0.3],
+    'subsample': [0.8, 0.9, 1.0],
+    'colsample_bytree': [0.8, 0.9, 1.0],
+    'min_child_weight': [1, 3, 5],
+    'gamma': [0, 0.1, 0.2]
+    }   
+
+    encoder = OrdinalEncoder()
+    y_train = encoder.fit_transform(y_train.to_frame())
+    y_test = encoder.transform(y_test.to_frame())
+
+    # Initialize the XGBoost classifier
+    xgb = XGBClassifier(random_state=42, eval_metric='logloss', enable_categorical=True)
+
+    grid_search(xgb, param_grid, X_train, X_test, y_train, y_test)
+
+
 def feature_importance(X_train, y_train):
     clf = RandomForestClassifier(n_estimators=1000, random_state=42)
-    clf.fit(X_train, y_train)
 
+    clf.fit(X_train, y_train)
     importance = clf.feature_importances_
     
     num_cols = X_train.select_dtypes(include=[np.number]).columns
@@ -127,7 +162,7 @@ def feature_importance(X_train, y_train):
 def grid_search(estimator, param_grid, X_train, X_test, y_train, y_test):
 
     # Initialize the GridSearchCV object
-    grid_search = GridSearchCV(estimator=estimator, param_grid=param_grid, cv=5, n_jobs=-1, scoring='accuracy')
+    grid_search = GridSearchCV(estimator=estimator, param_grid=param_grid, cv=5, n_jobs=-1, scoring='accuracy', verbose=1)
 
     # Fit the grid search to the data
     grid_search.fit(X_train, y_train)
@@ -146,9 +181,9 @@ def grid_search(estimator, param_grid, X_train, X_test, y_train, y_test):
     # Predict on the test set
     model_predictions = best_model.predict(X_test)
 
-    # Evaluate the SVM classifier
+    # Evaluate the classifier
     model_accuracy = accuracy_score(y_test, model_predictions)
-    print(f"SVM Classifier Accuracy: {model_accuracy}")
+    print(f"Classifier Accuracy: {model_accuracy}")
 
     model_report = classification_report(y_test, model_predictions)
     print(f"Classification Report: {model_report}")
