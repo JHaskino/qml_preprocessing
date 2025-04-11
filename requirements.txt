@@ -18,3 +18,5 @@ fbpca
 tensorflow
 imbalanced-learn
 pylatexenc
+pandera
+xgboost

@@ -7,51 +7,70 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.metrics import accuracy_score, classification_report
 from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier
+from sklearn.model_selection import GridSearchCV
 
 def knn_classifier(X_train, X_test, y_train, y_test):
-    # Create and train the KNN Classifier
-    knn_classifier = KNeighborsClassifier(n_neighbors=5)
-    knn_classifier.fit(X_train, y_train)
+    # Define the parameter grid for KNN
+    param_grid = {
+        'n_neighbors': [3, 5, 7, 9, 11],
+        'weights': ['uniform', 'distance'],
+        'metric': ['euclidean', 'manhattan', 'minkowski']
+    }
 
-    # Make predictions
-    y_pred_knn = knn_classifier.predict(X_test)
+    # Initialize the KNN classifier
+    knn = KNeighborsClassifier()
 
-    # Evaluate the model
-    knn_accuracy = accuracy_score(y_test, y_pred_knn)
-    print(f"KNN Accuracy: {knn_accuracy:.4f}")
-    print("\nKNN Classification Report:")
-    print(classification_report(y_test, y_pred_knn))
+    grid_search(knn, param_grid, X_train, X_test, y_train, y_test)
 
 
 def svm_classifier(X_train, X_test, y_train, y_test):
-    # Create and train the SVM Classifier
-    svm_classifier = SVC(random_state=42)
-    print(svm_classifier.kernel)
-    svm_classifier.fit(X_train, y_train)
 
-    # Make predictions
-    y_pred_svm = svm_classifier.predict(X_test)
+    # Define the parameter grid for SVM
+    param_grid = {
+        'C': [0.1, 1, 10, 100],
+        'kernel': ['linear', 'rbf', 'poly'],
+        'gamma': ['scale', 'auto', 0.1, 0.01],
+        'degree': [2, 3]  # Only relevant for poly kernel
+    }
 
-    # Evaluate the model
-    svm_accuracy = accuracy_score(y_test, y_pred_svm)
-    print(f"SVM Accuracy: {svm_accuracy:.4f}")
-    print("\nSVM Classification Report:")
-    print(classification_report(y_test, y_pred_svm))
+    # Initialize the SVM classifier
+    svm = SVC() 
+
+    grid_search(svm, param_grid, X_train, X_test, y_train, y_test)
+
 
 
 def dt_classifier(X_train, X_test, y_train, y_test):
-    # Create and train the Decision Tree Classifier
-    dt_classifier = DecisionTreeClassifier(random_state=42)
-    dt_classifier.fit(X_train, y_train)
+    # Define the parameter grid for Decision Tree
+    param_grid = {  
+        'max_depth': [3, 5, 7, 10, None],
+        'min_samples_split': [2, 5, 10],
+        'min_samples_leaf': [1, 2, 4],
+        'criterion': ['gini', 'entropy'],
+        'splitter': ['best', 'random']
+    }
 
-    # Make predictions
-    y_pred = dt_classifier.predict(X_test)
+    # Initialize the Decision Tree classifier
+    dt = DecisionTreeClassifier(random_state=42)
 
-    # Evaluate the model
-    accuracy = accuracy_score(y_test, y_pred)
-    print(f"Accuracy: {accuracy:.4f}")
-    print("\nClassification Report:")
-    print(classification_report(y_test, y_pred))
+    grid_search(dt, param_grid, X_train, X_test, y_train, y_test)
+
+
+def rf_classifier(X_train, X_test, y_train, y_test):
+    # Define the parameter grid for Random Forest
+    param_grid = {
+        'n_estimators': [100, 200, 300],
+        'max_depth': [10, 20, 30, None],
+        'min_samples_split': [2, 5, 10],
+        'min_samples_leaf': [1, 2, 4],
+        'max_features': ['sqrt', 'log2', None],
+        'criterion': ['gini', 'entropy']
+    }
+
+    # Initialize the Random Forest classifier
+    rf = RandomForestClassifier(random_state=42)
+
+    grid_search(rf, param_grid, X_train, X_test, y_train, y_test)
 
 
 def feature_importance(X_train, y_train):
@@ -72,6 +91,12 @@ def feature_importance(X_train, y_train):
 
     # Sort by importance in descending order
     feature_importance = feature_importance.sort_values('importance', ascending=False)
+
+    # Print features with their importance ranks
+    print("\nFeature Importance Rankings:")
+    for rank, (_, row) in enumerate(feature_importance.iterrows(), 1):
+        print(f"{row['feature']}: {rank}")
+
 
     # Define colors based on feature type
     colors = ['blue' if is_numeric else 'green' for is_numeric in feature_importance['is_numeric']]
@@ -96,3 +121,34 @@ def feature_importance(X_train, y_train):
     selected_features_importance = selected_features_importance.sort_values('importance', ascending=False)
     print("Selected features (sorted by importance):")
     print(selected_features_importance)
+
+
+
+def grid_search(estimator, param_grid, X_train, X_test, y_train, y_test):
+
+    # Initialize the GridSearchCV object
+    grid_search = GridSearchCV(estimator=estimator, param_grid=param_grid, cv=5, n_jobs=-1, scoring='accuracy')
+
+    # Fit the grid search to the data
+    grid_search.fit(X_train, y_train)
+
+    # Get the best parameters and the best score
+    best_params = grid_search.best_params_
+    best_score = grid_search.best_score_
+
+    print(f"Best Parameters: {best_params}")
+    print(f"Best Cross-Validation Accuracy: {best_score}")
+
+    # Train the classifier with the best parameters
+    best_model = grid_search.best_estimator_
+    best_model.fit(X_train, y_train)
+
+    # Predict on the test set
+    model_predictions = best_model.predict(X_test)
+
+    # Evaluate the SVM classifier
+    model_accuracy = accuracy_score(y_test, model_predictions)
+    print(f"SVM Classifier Accuracy: {model_accuracy}")
+
+    model_report = classification_report(y_test, model_predictions)
+    print(f"Classification Report: {model_report}")
