@@ -187,3 +187,11 @@ def grid_search(estimator, param_grid, X_train, X_test, y_train, y_test):
 
     model_report = classification_report(y_test, model_predictions)
     print(f"Classification Report: {model_report}")
+
+
+def apply_famd(X_train, X_test, n_components):
+    famd = FAMD(n_components=n_components, random_state=42)
+
+    famd_X_train = famd.fit_transform(X_train)
+    famd_X_test = famd.transform(X_test)
+    return famd, famd_X_train, famd_X_test
