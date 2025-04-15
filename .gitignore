@@ -15,4 +15,4 @@ data/*
 
 # Include files
 !venv/lib/python3.12/site-packages/prince/famd.py
-!results/scores_sheet.xlsx
+# !results/scores_sheet.xlsx
