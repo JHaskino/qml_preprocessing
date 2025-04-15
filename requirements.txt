@@ -20,3 +20,5 @@ imbalanced-learn
 pylatexenc
 pandera
 xgboost
+tensorflow
+colorama

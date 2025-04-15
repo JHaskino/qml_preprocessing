@@ -1,4 +1,10 @@
-- Added feature importance analysis and selection
-- Added covertype, heart disease and titanic datasets
-- Added corresponding preprocessing and feature engineering notebooks
-- Moved classical methods to own module
+- Fixed preprocessing feature selection
+- Split preprocessing baseclass, transformers and subclasses into separate files
+- Created class_tests.ipynb to test preprocessed datasets
+- Created famd_vqc_test.py to test VQC on pipeline preprocessed datasets
+- Created cat_ae_test.ipynb to test categorical AE classically
+- Created embedding_test.ipynb to test categorical embedding classically
+- Removed prince/famd.py from gitignore
+- Removed results/scores_sheet.xlsx from gitignore
+- Renamed tree_exploration.ipynb to coverage_exploration.ipynb
+- Deleted old pipeline.py and preprocessing.py

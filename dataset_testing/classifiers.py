@@ -13,13 +13,6 @@ from sklearn.preprocessing import OrdinalEncoder
 from prince import FAMD
 
 
-def famd_transform(X_train, X_test, n_components):
-    famd = FAMD(n_components=n_components, random_state=42)
-    famd.fit(X_train)
-    X_train_famd = famd.transform(X_train)
-    X_test_famd = famd.transform(X_test)
-    return X_train_famd, X_test_famd
-
 def knn_classifier(X_train, X_test, y_train, y_test):
     # Define the parameter grid for KNN
     param_grid = {

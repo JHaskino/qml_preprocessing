@@ -7,7 +7,6 @@ from pathlib import Path
 from sklearn.metrics import accuracy_score, classification_report
 from qiskit_machine_learning.algorithms.classifiers import VQC
 import gc
-from src.pipeline import PreprocessingPipeline, preprocess_iris_data
 from src.parse_config import parse_config
 
 
