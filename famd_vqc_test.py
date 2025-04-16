@@ -13,10 +13,11 @@ import pandas as pd
 from multiprocessing import Process
 
 import src.dataset_subclasses as ds
+from autoencoder_subclasses import TitanicSurvivalOneHotAutoencoder, TitanicSurvivalEmbeddingAutoencoder, TitanicSurvivalDeepEmbeddingAutoencoder
 
 
 
-# Set OpenMP threading for Qiskit’s simulators
+# Set OpenMP threading for Qiskit's simulators
 os.environ["OMP_NUM_THREADS"] = str(int(os.cpu_count() * 0.8))  # Use 80% of cores
 os.environ["OPENBLAS_NUM_THREADS"] = os.environ["OMP_NUM_THREADS"]
 os.environ["MKL_NUM_THREADS"] = os.environ["OMP_NUM_THREADS"]
@@ -25,7 +26,7 @@ os.environ["NUMEXPR_NUM_THREADS"] = os.environ["OMP_NUM_THREADS"]
 
 
 
-def run_experiment(X_train, X_test, y_train, y_test, n_qubits: int, dataset_name: str):
+def run_experiment1(X_train, X_test, y_train, y_test, n_qubits: int, dataset_name: str):
     """Train and evaluate a VQC model on a given dataset split."""
     print(f"\n=== Running VQC on {dataset_name} ({n_qubits} qubits) ===")
 
@@ -111,6 +112,65 @@ def main1():
         run_experiment(X_train, X_test, y_train, y_test, n_qubits, name)
 
 
+def run_experiment(X_train, X_test, y_train, y_test, n_qubits: int, dataset_name: str):
+    print(f"\n\033[92m=== Running VQC on {dataset_name} ({n_qubits} qubits) ===\033[0m")  # Green
+
+    start_time = time.time()
+    feature_map = ZZFeatureMap(feature_dimension=n_qubits, reps=3)
+    ansatz = RealAmplitudes(num_qubits=n_qubits, reps=3, entanglement="full")
+    optimizer = COBYLA(maxiter=1000)
+
+    loss_vals = []
+
+    def callback(weights, loss_value):
+        loss_vals.append(loss_value)
+        if len(loss_vals) % 10 == 0:
+            print(f"[{dataset_name}] Iteration {len(loss_vals)} - Loss: {loss_value:.4f}")
+
+    vqc = VQC(
+        feature_map=feature_map,
+        ansatz=ansatz,
+        optimizer=optimizer,
+        loss="cross_entropy",
+        callback=callback
+    )
+
+    try:
+        vqc.fit(X_train, y_train)
+    except KeyboardInterrupt:
+        print(f"\n\033[91m[{dataset_name}] Training interrupted early.\033[0m")  # Red
+
+    finally:
+        # Save loss plot regardless
+        fig, ax = plt.subplots()
+        ax.plot(range(len(loss_vals)), loss_vals, label="Loss")
+        ax.set_title(f"Loss vs Iteration - {dataset_name}")
+        ax.set_xlabel("Iteration")
+        ax.set_ylabel("Loss")
+        ax.legend()
+        ax.grid(True)
+        plot_path = Path(f"results/plots/loss_plot_{dataset_name}_{time.strftime('%y%m%d%H%M')}.png")
+        fig.savefig(plot_path)
+        plt.close(fig)
+        print(f"\033[95m[{dataset_name}] Final loss plot saved to {plot_path.absolute()}\033[0m")  # Magenta
+
+        # Score the model with available parameters
+        try:
+            train_acc = vqc.score(X_train, y_train)
+            test_acc = vqc.score(X_test, y_test)
+            y_pred = vqc.predict(X_test)
+
+            print(f"\n\033[93m[{dataset_name}] Final evaluation:\033[0m")  # Yellow
+            print(f"\033[93mTraining accuracy: {train_acc:.4f}\033[0m")  # Yellow
+            print(f"\033[93mTesting accuracy: {test_acc:.4f}\033[0m")  # Yellow
+            print(f"\033[93mClassification report:\n{classification_report(y_test, y_pred, zero_division=0)}\033[0m")  # Yellow
+
+        except Exception as e:
+            print(f"\033[91m[{dataset_name}] Evaluation failed due to: {e}\033[0m")  # Red
+
+        minutes, seconds = divmod(time.time() - start_time, 60)
+        print(f"[{dataset_name}] Time taken: {minutes:.0f}m {seconds:.1f}s")
+
 
 def main():
     # dataset_configs = [
@@ -118,21 +178,31 @@ def main():
     #     ("TitanicClass", ds.TitanicClassFAMDPreprocessor, 9),
     #     ("Obesity", ds.ObesityFAMDPreprocessor, 4),
     # ]
+    # dataset_configs = [
+    #     ("TitanicSurvival", ds.TitanicSurvivalScalerPreprocessor, 2),
+    #     ("TitanicClass", ds.TitanicClassScalerPreprocessor, 2),
+    #     ("Obesity", ds.ObesityScalerPreprocessor, 3),
+    # ]
+
     dataset_configs = [
-        ("TitanicSurvival", ds.TitanicSurvivalScalerPreprocessor, 2),
-        ("TitanicClass", ds.TitanicClassScalerPreprocessor, 2),
-        ("Obesity", ds.ObesityScalerPreprocessor, 3),
+        ("TitanicOH", TitanicSurvivalOneHotAutoencoder, 2),
+        ("TitanicEmb", TitanicSurvivalEmbeddingAutoencoder, 2),
+        ("TitanicEmbDeep", TitanicSurvivalDeepEmbeddingAutoencoder, 3),
     ]
+
 
     processes = []
 
     for name, PreprocessorClass, n_qubits in dataset_configs:
-        def worker(name=name, PreprocessorClass=PreprocessorClass, n_qubits=n_qubits):
-            print(f"[{name}] Worker started")
+        def worker(name=name, PreprocessorClass=PreprocessorClass):
+            print(f"\033[94m[{name}] Worker started\033[0m")  # Blue
 
-            print(f"[{name}] Preprocessing dataset...")
+            print(f"\033[94m[{name}] Preprocessing dataset...\033[0m")  # Blue
             preprocessor = PreprocessorClass()
             X_train, X_test, y_train_raw, y_test_raw = preprocessor.process_dataset()
+            n_qubits = X_train.shape[1]
+            X_train = pd.DataFrame(X_train)
+            X_test = pd.DataFrame(X_test)
             X_train = X_train.select_dtypes(exclude=['category'])
             X_test = X_test.select_dtypes(exclude=['category'])
             print(X_train.columns)
@@ -141,19 +211,19 @@ def main():
             y_train = pd.Series(y_train_raw).reset_index(drop=True).to_numpy()
             y_test = pd.Series(y_test_raw).reset_index(drop=True).to_numpy()
 
-            print(f"[{name}] Starting experiment with {n_qubits} qubits...")
+            print(f"\033[94m[{name}] Starting experiment with {n_qubits} qubits...\033[0m")  # Blue
             run_experiment(X_train, X_test, y_train, y_test, n_qubits, name)
-            print(f"[{name}] Experiment complete. Worker exiting.\n")
+            print(f"\033[94m[{name}] Experiment complete. Worker exiting.\n\033[0m")  # Blue
 
         p = Process(target=worker)
         p.start()
         processes.append(p)
 
-    print("Waiting for all workers to complete...")
+    print("\033[94mWaiting for all workers to complete...\033[0m")  # Blue
     for p in processes:
         p.join()
 
-    print("All experiments complete.")
+    print("\033[94mAll experiments complete.\033[0m")  # Blue
 
 
 if __name__ == "__main__":

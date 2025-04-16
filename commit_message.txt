@@ -1,4 +1,3 @@
-- Created base autoencoder for deep or shallow models
-- Implemented categorical embedding fully
-- Extended dataset subclasses to use embedding and autoencoding pipelines
-- Added MinMax transformer to dataset baseclasses but there's an issue with it currently
+- Added testing of initial embedding and autoencoding subclasses to VQC testing module for Titanic Survival
+- Improved and expanded autoencoder and embedding classes to be moved to pipeline
+- Created one subclass for onehot autoencoding processing of titanic survival in dataset_subclasses

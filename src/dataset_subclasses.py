@@ -1,5 +1,6 @@
 from .preprocessing_baseclasses import DatasetPreprocessor, ScalerTransform, FAMDTransform, MinMaxScaler
-
+from .aes.autoencoder_baseclasses import BaseAutoencoder
+from .aes.categorical_embedding import CategoricalEmbedder, one_hot
 
 
 
@@ -47,6 +48,8 @@ class TitanicSurvivalScalerPreprocessor(TitanicSurvivalPreprocessor, ScalerTrans
     def __init__(self):
         super().__init__()
         self.selected_features = ['Fare', 'Age', 'Sex', 'Title', 'Pclass', 'FamilySize']
+        self.preprocess()
+        self.transform()
     
     
     def process_dataset(self):
@@ -69,6 +72,8 @@ class TitanicSurvivalMinMaxPreprocessor(TitanicSurvivalPreprocessor, MinMaxScale
     def __init__(self):
         super().__init__()
         self.selected_features = ['Fare', 'Age', 'Sex', 'Title', 'Pclass', 'FamilySize']
+        self.preprocess()
+        self.transform()
     
     
     def process_dataset(self):
@@ -77,6 +82,31 @@ class TitanicSurvivalMinMaxPreprocessor(TitanicSurvivalPreprocessor, MinMaxScale
         return self.X_train, self.X_test, self.y_train, self.y_test
 
 
+class TitanicSurvivalOneHotAutoencoder(TitanicSurvivalScalerPreprocessor, BaseAutoencoder):
+    def __init__(self):
+        # Initialize nn.Module first
+        BaseAutoencoder.__init__(self)
+        # Then initialize the preprocessor
+        TitanicSurvivalScalerPreprocessor.__init__(self)
+
+        self.encoding_dim = 1
+        self.hidden_dims = None  # one-layer AE
+        self.epochs = 500
+        self.learning_rate = 0.001
+        self.batch_size = 32
+
+    def run_encoding(self):
+        X_train_cat_oh, X_test_cat_oh = self.one_hot(self.X_train[self.categorical_cols], self.X_test[self.categorical_cols])
+        self.input_dim = X_train_cat_oh.shape[1]
+
+        trained_model = self.run_encoder(X_train_cat_oh, X_test_cat_oh)
+        X_train_encoded_cat = self.encode_categorical_features(X_train_cat_oh, trained_model, embedding=False)
+        X_test_encoded_cat = self.encode_categorical_features(X_test_cat_oh, trained_model, embedding=False)
+
+        self.X_train = self.combine_features(X_train_encoded_cat, self.X_train[self.numerical_cols])
+        self.X_test = self.combine_features(X_test_encoded_cat, self.X_test[self.numerical_cols])
+
+        return self.X_train, self.X_test, self.y_train, self.y_test
 
 
 
@@ -180,6 +210,12 @@ class CoverageFAMDPreprocessor(CoveragePreprocessor, FAMDTransform):
         self.transform(n_components=47)
         return self.X_train, self.X_test, self.y_train, self.y_test
     
+
+
+
+
+
+
 
 
 __all__ = [
