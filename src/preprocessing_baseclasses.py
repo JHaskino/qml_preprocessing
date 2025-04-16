@@ -1,5 +1,5 @@
 from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import OrdinalEncoder, StandardScaler
+from sklearn.preprocessing import OrdinalEncoder, StandardScaler, MinMaxScaler
 import pandas as pd
 from prince import FAMD
 
@@ -42,7 +42,9 @@ class DatasetPreprocessor:
     def dataset_split(self):
         X = self.df.drop(columns=[self.target_col])
         y = self.df[self.target_col]
-        return train_test_split(X, y, test_size=0.2, random_state=35, stratify=y)
+        self.X_train_init, self.X_test_init, y_train_init, y_test_init = train_test_split(X, y, test_size=0.2, random_state=35, stratify=y)
+        self.y_train = pd.Series(y_train_init).reset_index(drop=True).to_numpy()
+        self.y_test = pd.Series(y_test_init).reset_index(drop=True).to_numpy()
 
     def preprocess(self):
         self.load_data()
@@ -50,8 +52,17 @@ class DatasetPreprocessor:
         print(self.df.shape)
         self.update_feature_lists()
         self.categorical_encoding()
-        self.X_train_init, self.X_test_init, self.y_train, self.y_test = self.dataset_split()
-        return self.X_train_init, self.X_test_init, self.y_train, self.y_test
+        self.dataset_split()
+
+    
+    def one_hot(self,X_train, X_test):
+        # One-hot encode the categorical features
+        from sklearn.preprocessing import OneHotEncoder
+        oh_encoder = OneHotEncoder(handle_unknown='ignore', sparse_output=False)
+        return oh_encoder.fit_transform(X_train), oh_encoder.transform(X_test)
+
+
+
 
 class ScalerTransform:
     def transform(self):
@@ -71,6 +82,23 @@ class ScalerTransform:
         self.X_train = pd.concat([X_train_scaled, self.X_train_init[self.categorical_cols]], axis=1)
         self.X_test = pd.concat([X_test_scaled, self.X_test_init[self.categorical_cols]], axis=1)
 
+class MinMaxTransform:
+    def transform(self):
+    # def transform(self: DatasetPreprocessor):
+        scaler = MinMaxScaler()
+        X_train_scaled = pd.DataFrame(
+            scaler.fit_transform(self.X_train_init[self.numerical_cols]),
+            columns=self.numerical_cols,
+            index=self.X_train_init.index
+        )
+        X_test_scaled = pd.DataFrame(
+            scaler.transform(self.X_test_init[self.numerical_cols]),
+            columns=self.numerical_cols,
+            index=self.X_test_init.index
+        )
+
+        self.X_train = pd.concat([X_train_scaled, self.X_train_init[self.categorical_cols]], axis=1)
+        self.X_test = pd.concat([X_test_scaled, self.X_test_init[self.categorical_cols]], axis=1)
 
 class FAMDTransform:
     def transform(self, n_components=5):

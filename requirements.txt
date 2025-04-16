@@ -22,3 +22,4 @@ pandera
 xgboost
 tensorflow
 colorama
+torch

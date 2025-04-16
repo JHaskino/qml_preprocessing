@@ -33,11 +33,11 @@ def run_experiment(X_train, X_test, y_train, y_test, n_qubits: int, dataset_name
 
     # Create components
     # feature_map = ZZFeatureMap(feature_dimension=n_qubits, reps=2)
-    # ansatz = RealAmplitudes(num_qubits=n_qubits, reps=2, entanglement="full")
-    optimizer = COBYLA(maxiter=100)
+    ansatz = RealAmplitudes(num_qubits=n_qubits, reps=3, entanglement="full")
+    optimizer = COBYLA(maxiter=1000)
 
     feature_map = ZZFeatureMap(feature_dimension=n_qubits, reps=3)
-    ansatz = EfficientSU2(num_qubits=n_qubits, reps=2, entanglement="full")
+    # ansatz = EfficientSU2(num_qubits=n_qubits, reps=2, entanglement="full")
     # optimizer = SPSA(maxiter=300, learning_rate=0.1, perturbation=0.05)
 
 
@@ -105,8 +105,7 @@ def main1():
         X_train, X_test, y_train_raw, y_test_raw = preprocessor.process_dataset()
 
 
-        y_train = pd.Series(y_train_raw).reset_index(drop=True).to_numpy()
-        y_test = pd.Series(y_test_raw).reset_index(drop=True).to_numpy()
+        
 
         
         run_experiment(X_train, X_test, y_train, y_test, n_qubits, name)
@@ -114,21 +113,30 @@ def main1():
 
 
 def main():
+    # dataset_configs = [
+    #     ("TitanicSurvival", ds.TitanicSurvivalFAMDPreprocessor, 7),
+    #     ("TitanicClass", ds.TitanicClassFAMDPreprocessor, 9),
+    #     ("Obesity", ds.ObesityFAMDPreprocessor, 4),
+    # ]
     dataset_configs = [
-        ("TitanicSurvival", ds.TitanicSurvivalFAMDPreprocessor, 7),
-        ("TitanicClass", ds.TitanicClassFAMDPreprocessor, 9),
-        ("Obesity", ds.ObesityFAMDPreprocessor, 4),
+        ("TitanicSurvival", ds.TitanicSurvivalScalerPreprocessor, 2),
+        ("TitanicClass", ds.TitanicClassScalerPreprocessor, 2),
+        ("Obesity", ds.ObesityScalerPreprocessor, 3),
     ]
 
     processes = []
 
     for name, PreprocessorClass, n_qubits in dataset_configs:
         def worker(name=name, PreprocessorClass=PreprocessorClass, n_qubits=n_qubits):
-            print(f"🧪 [{name}] Worker started")
+            print(f"[{name}] Worker started")
 
             print(f"[{name}] Preprocessing dataset...")
             preprocessor = PreprocessorClass()
             X_train, X_test, y_train_raw, y_test_raw = preprocessor.process_dataset()
+            X_train = X_train.select_dtypes(exclude=['category'])
+            X_test = X_test.select_dtypes(exclude=['category'])
+            print(X_train.columns)
+            print(X_train.dtypes)
 
             y_train = pd.Series(y_train_raw).reset_index(drop=True).to_numpy()
             y_test = pd.Series(y_test_raw).reset_index(drop=True).to_numpy()
@@ -141,7 +149,7 @@ def main():
         p.start()
         processes.append(p)
 
-    print("🔧 Waiting for all workers to complete...")
+    print("Waiting for all workers to complete...")
     for p in processes:
         p.join()
 

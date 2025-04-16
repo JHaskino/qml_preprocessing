@@ -1,10 +1,4 @@
-- Fixed preprocessing feature selection
-- Split preprocessing baseclass, transformers and subclasses into separate files
-- Created class_tests.ipynb to test preprocessed datasets
-- Created famd_vqc_test.py to test VQC on pipeline preprocessed datasets
-- Created cat_ae_test.ipynb to test categorical AE classically
-- Created embedding_test.ipynb to test categorical embedding classically
-- Removed prince/famd.py from gitignore
-- Removed results/scores_sheet.xlsx from gitignore
-- Renamed tree_exploration.ipynb to coverage_exploration.ipynb
-- Deleted old pipeline.py and preprocessing.py
+- Created base autoencoder for deep or shallow models
+- Implemented categorical embedding fully
+- Extended dataset subclasses to use embedding and autoencoding pipelines
+- Added MinMax transformer to dataset baseclasses but there's an issue with it currently

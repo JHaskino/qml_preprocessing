@@ -1,4 +1,7 @@
-from .preprocessing_baseclasses import DatasetPreprocessor, ScalerTransform, FAMDTransform
+from .preprocessing_baseclasses import DatasetPreprocessor, ScalerTransform, FAMDTransform, MinMaxScaler
+
+
+
 
 
 class TitanicPreprocessor(DatasetPreprocessor):
@@ -61,6 +64,17 @@ class TitanicSurvivalFAMDPreprocessor(TitanicSurvivalPreprocessor, FAMDTransform
         self.transform(n_components=7)
         return self.X_train, self.X_test, self.y_train, self.y_test
 
+
+class TitanicSurvivalMinMaxPreprocessor(TitanicSurvivalPreprocessor, MinMaxScaler):
+    def __init__(self):
+        super().__init__()
+        self.selected_features = ['Fare', 'Age', 'Sex', 'Title', 'Pclass', 'FamilySize']
+    
+    
+    def process_dataset(self):
+        self.preprocess()
+        self.transform()
+        return self.X_train, self.X_test, self.y_train, self.y_test
 
 
 
