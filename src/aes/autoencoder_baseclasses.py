@@ -1,19 +1,23 @@
 import torch
 import torch.nn as nn
 import torch.optim as optim
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
 import numpy as np
 import pandas as pd
 
 class BaseAutoencoder(nn.Module):
-    def __init__(self):
+    def __init__(self,
+                encoding_dim: int = 2,
+                hidden_dims: list[int] | None = None,
+                lr: float = 1e-3,
+                epochs: int = 100,
+                batch_size: int = 64):
         super().__init__()
-        self.input_dim = None
-        self.encoding_dim = None
-        self.hidden_dims = None
-        self.learning_rate = None 
-        self.epochs = None
-        self.batch_size = None
+        self.input_dim = None  # Will be set in run()
+        self.encoding_dim = encoding_dim
+        self.hidden_dims = hidden_dims or []
+        self.learning_rate = lr
+        self.epochs = epochs
+        self.batch_size = batch_size
 
     def build_model(self):
         if self.hidden_dims is None or len(self.hidden_dims) == 0:
@@ -85,24 +89,46 @@ class BaseAutoencoder(nn.Module):
                 print(f"Epoch {epoch+1}/{self.epochs}, Val Loss: {val_loss.item():.4f}")
         return self
     
-    def encode_categorical_features(self, X_cat, trained_model, embedding=False):
-        if not embedding:
-            # one-hot branch expects float input
-            with torch.no_grad():
-                X_encoded = trained_model.encode(torch.tensor(X_cat, dtype=torch.float32)).numpy()
-        else:
-            # embedding branch: X_cat is a dict keyed by column names.
-            with torch.no_grad():
-                X_encoded_dict = trained_model.encode(X_cat)
-                # Concatenate the per-column scalar embeddings along axis=1.
-                X_encoded = np.concatenate([X_encoded_dict[col].cpu().numpy() for col in sorted(X_encoded_dict.keys())], axis=1)
-        return X_encoded
+    def encode_categorical_features(self, X_train, X_test, trained_model, embedding=False):
+        """Encode both training and test categorical features.
+        
+        Args:
+            X_train: Training data
+            X_test: Test data
+            trained_model: The trained autoencoder model
+            embedding: Whether to use embedding mode for categorical features
+        """
+        with torch.no_grad():
+            if not embedding:
+                # one-hot branch expects float input
+                Z_tr = trained_model.encode(torch.tensor(X_train, dtype=torch.float32)).numpy()
+                Z_te = trained_model.encode(torch.tensor(X_test, dtype=torch.float32)).numpy()
+            else:
+                # embedding branch: X_cat is a dict keyed by column names
+                Z_tr_dict = trained_model.encode(X_train)
+                Z_te_dict = trained_model.encode(X_test)
+                # Concatenate the per-column scalar embeddings along axis=1
+                Z_tr = np.concatenate([Z_tr_dict[col].cpu().numpy() for col in sorted(Z_tr_dict.keys())], axis=1)
+                Z_te = np.concatenate([Z_te_dict[col].cpu().numpy() for col in sorted(Z_te_dict.keys())], axis=1)
+        return Z_tr, Z_te
 
-    def combine_features(self, X_encoded_cat, X_num):
-        return pd.DataFrame(np.concatenate([X_encoded_cat, X_num], axis=1))
-    
-    def run_encoder(self, X_train_cat_oh, X_test_cat_oh):
+    def run(self, X_train, X_test, embedding=False):
+        """Main pipeline to train autoencoder and extract embeddings."""
+        # Set input dimension
+        self.input_dim = X_train.shape[1]
+        
+        # Build and train model
         self.build_model()
-        self.train_model(X_train_cat_oh, X_test_cat_oh)
-
-        return self
+        self.train_model(X_train, X_test)
+        
+        # Extract embeddings
+        with torch.no_grad():
+            # Convert numpy arrays to tensors before encoding
+            X_train_tensor = torch.tensor(X_train, dtype=torch.float32)
+            X_test_tensor = torch.tensor(X_test, dtype=torch.float32)
+            Z_tr = self.encode(X_train_tensor).cpu().numpy()
+            Z_te = self.encode(X_test_tensor).cpu().numpy()
+        
+        # Create DataFrames with named columns
+        cols = [f"_{i}" for i in range(self.encoding_dim)]
+        return pd.DataFrame(Z_tr, columns=cols), pd.DataFrame(Z_te, columns=cols)

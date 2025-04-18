@@ -1,6 +1,9 @@
-from .preprocessing_baseclasses import DatasetPreprocessor, ScalerTransform, FAMDTransform, MinMaxScaler
+import pandas as pd
+
+from .preprocessing_baseclasses import DatasetPreprocessor
 from .aes.autoencoder_baseclasses import BaseAutoencoder
-from .aes.categorical_embedding import CategoricalEmbedder, one_hot
+from .aes.categorical_embedding import CategoricalEmbedder
+from .transform_utils import StandardScaleTransform, MinMaxScaleTransform, FAMDTransform
 
 
 
@@ -44,17 +47,15 @@ class TitanicSurvivalPreprocessor(TitanicPreprocessor):
         self.target_col = 'Survived'
 
 
-class TitanicSurvivalScalerPreprocessor(TitanicSurvivalPreprocessor, ScalerTransform):
+class TitanicSurvivalScalerPreprocessor(TitanicSurvivalPreprocessor, StandardScaleTransform):
     def __init__(self):
         super().__init__()
         self.selected_features = ['Fare', 'Age', 'Sex', 'Title', 'Pclass', 'FamilySize']
-        self.preprocess()
-        self.transform()
     
     
     def process_dataset(self):
         self.preprocess()
-        self.transform()
+        self.X_train, self.X_test = self.transform(self.X_train_init, self.X_test_init, self.numerical_cols, self.categorical_cols)
         return self.X_train, self.X_test, self.y_train, self.y_test
 
 class TitanicSurvivalFAMDPreprocessor(TitanicSurvivalPreprocessor, FAMDTransform):
@@ -64,49 +65,21 @@ class TitanicSurvivalFAMDPreprocessor(TitanicSurvivalPreprocessor, FAMDTransform
     
     def process_dataset(self):
         self.preprocess()
-        self.transform(n_components=7)
+        self.X_train, self.X_test = self.transform(self.X_train_init, self.X_test_init, n_components=7)
         return self.X_train, self.X_test, self.y_train, self.y_test
 
 
-class TitanicSurvivalMinMaxPreprocessor(TitanicSurvivalPreprocessor, MinMaxScaler):
+class TitanicSurvivalMinMaxPreprocessor(TitanicSurvivalPreprocessor, MinMaxScaleTransform):
     def __init__(self):
         super().__init__()
         self.selected_features = ['Fare', 'Age', 'Sex', 'Title', 'Pclass', 'FamilySize']
-        self.preprocess()
-        self.transform()
     
     
     def process_dataset(self):
         self.preprocess()
-        self.transform()
+        self.X_train, self.X_test = self.transform(self.X_train_init, self.X_test_init, self.numerical_cols, self.categorical_cols)
         return self.X_train, self.X_test, self.y_train, self.y_test
 
-
-class TitanicSurvivalOneHotAutoencoder(TitanicSurvivalScalerPreprocessor, BaseAutoencoder):
-    def __init__(self):
-        # Initialize nn.Module first
-        BaseAutoencoder.__init__(self)
-        # Then initialize the preprocessor
-        TitanicSurvivalScalerPreprocessor.__init__(self)
-
-        self.encoding_dim = 1
-        self.hidden_dims = None  # one-layer AE
-        self.epochs = 500
-        self.learning_rate = 0.001
-        self.batch_size = 32
-
-    def run_encoding(self):
-        X_train_cat_oh, X_test_cat_oh = self.one_hot(self.X_train[self.categorical_cols], self.X_test[self.categorical_cols])
-        self.input_dim = X_train_cat_oh.shape[1]
-
-        trained_model = self.run_encoder(X_train_cat_oh, X_test_cat_oh)
-        X_train_encoded_cat = self.encode_categorical_features(X_train_cat_oh, trained_model, embedding=False)
-        X_test_encoded_cat = self.encode_categorical_features(X_test_cat_oh, trained_model, embedding=False)
-
-        self.X_train = self.combine_features(X_train_encoded_cat, self.X_train[self.numerical_cols])
-        self.X_test = self.combine_features(X_test_encoded_cat, self.X_test[self.numerical_cols])
-
-        return self.X_train, self.X_test, self.y_train, self.y_test
 
 
 
@@ -116,14 +89,14 @@ class TitanicClassPreprocessor(TitanicPreprocessor):
         self.target_col = 'Pclass'
 
 
-class TitanicClassScalerPreprocessor(TitanicClassPreprocessor, ScalerTransform):
+class TitanicClassScalerPreprocessor(TitanicClassPreprocessor, StandardScaleTransform):
     def __init__(self):
         super().__init__()
-        self.selected_features = ['Fare', 'Age', 'FamilySize', 'SibSp', 'Survived']
+        self.selected_features = ['Fare', 'Age', 'FamilySize', 'SibSp']
 
     def process_dataset(self):
         self.preprocess()
-        self.transform()
+        self.X_train, self.X_test = self.transform(self.X_train_init, self.X_test_init, self.numerical_cols, self.categorical_cols)
         return self.X_train, self.X_test, self.y_train, self.y_test
 
 
@@ -134,10 +107,8 @@ class TitanicClassFAMDPreprocessor(TitanicClassPreprocessor, FAMDTransform):
 
     def process_dataset(self):
         self.preprocess()
-        self.transform(n_components=9)
+        self.X_train, self.X_test = self.transform(self.X_train_init, self.X_test_init, n_components=9)
         return self.X_train, self.X_test, self.y_train, self.y_test
-
-
 
 
 
@@ -151,15 +122,15 @@ class ObesityPreprocessor(DatasetPreprocessor):
         self.target_col = 'NObeyesdad'
 
 
-class ObesityScalerPreprocessor(ObesityPreprocessor, ScalerTransform):
+class ObesityScalerPreprocessor(ObesityPreprocessor, StandardScaleTransform):
     def __init__(self):
         super().__init__()
-        self.selected_features = ['Weight', 'Height', 'Age', 'Gender', 'FCVC', 'CALC', 'NCP']
+        self.selected_features = ['Weight', 'Height', 'Age', 'Gender', 'FCVC', 'CALC', 'NCP', 'CAEC']
         # self.selected_features = ['Weight', 'Height', 'Age', 'Gender']
 
     def process_dataset(self):
         self.preprocess()
-        self.transform()
+        self.X_train, self.X_test = self.transform(self.X_train_init, self.X_test_init, self.numerical_cols, self.categorical_cols)
         return self.X_train, self.X_test, self.y_train, self.y_test
 
 
@@ -170,7 +141,7 @@ class ObesityFAMDPreprocessor(ObesityPreprocessor, FAMDTransform):
 
     def process_dataset(self):
         self.preprocess()
-        self.transform(n_components=4)
+        self.X_train, self.X_test = self.transform(self.X_train_init, self.X_test_init, n_components=4)
         return self.X_train, self.X_test, self.y_train, self.y_test
 
 
@@ -186,17 +157,17 @@ class CoveragePreprocessor(DatasetPreprocessor):
         self.numerical_cols = ['Elevation', 'Aspect', 'Slope', 'Horizontal_Distance_To_Hydrology', 'Vertical_Distance_To_Hydrology', 'Horizontal_Distance_To_Roadways', 'Hillshade_9am', 'Hillshade_Noon', 'Hillshade_3pm', 'Horizontal_Distance_To_Fire_Points' ]
         self.categorical_cols = ['Soil_Type_Ordinal', 'Wilderness_Area_Ordinal']
         self.target_col = 'Cover_Type'
-        self.sample_frac = 0.25
+        self.sample_frac = 0.18
 
 
-class CoverageScalerPreprocessor(CoveragePreprocessor, ScalerTransform):
+class CoverageScalerPreprocessor(CoveragePreprocessor, StandardScaleTransform):
     def __init__(self):
         super().__init__()
         self.selected_features = ['Elevation','Soil_Type_Ordinal','Horizontal_Distance_To_Roadways', 'Horizontal_Distance_To_Fire_Points', 'Hillshade_9am','Horizontal_Distance_To_Hydrology','Wilderness_Area_Ordinal','Aspect','Vertical_Distance_To_Hydrology']
 
     def process_dataset(self):
         self.preprocess()
-        self.transform()
+        self.X_train, self.X_test = self.transform(self.X_train_init, self.X_test_init, self.numerical_cols, self.categorical_cols)
         return self.X_train, self.X_test, self.y_train, self.y_test
 
 
@@ -207,7 +178,7 @@ class CoverageFAMDPreprocessor(CoveragePreprocessor, FAMDTransform):
 
     def process_dataset(self):
         self.preprocess()
-        self.transform(n_components=47)
+        self.X_train, self.X_test = self.transform(self.X_train_init, self.X_test_init, n_components=47)
         return self.X_train, self.X_test, self.y_train, self.y_test
     
 

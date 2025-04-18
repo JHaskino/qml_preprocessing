@@ -123,7 +123,7 @@ def feature_importance(X_train, y_train):
     # Print features with their importance ranks
     print("\nFeature Importance Rankings:")
     for rank, (_, row) in enumerate(feature_importance.iterrows(), 1):
-        print(f"{row['feature']}: {rank}")
+        print(f"{rank}. {row['feature']}: {row['importance']}")
 
 
     # Define colors based on feature type

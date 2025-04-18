@@ -1,3 +1,4 @@
-- Added testing of initial embedding and autoencoding subclasses to VQC testing module for Titanic Survival
-- Improved and expanded autoencoder and embedding classes to be moved to pipeline
-- Created one subclass for onehot autoencoding processing of titanic survival in dataset_subclasses
+- Added testing of initial embedding and autoencoding subclasses to VQC testing module for all datasets
+- Set structure for cat embedding, autoencoding and database processing
+- Moved scalers, onehot encoder and FAMD transform to transform_utils
+- Added notebook testing of embedding and autoencoding subclasses

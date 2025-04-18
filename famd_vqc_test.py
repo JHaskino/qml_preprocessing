@@ -11,11 +11,10 @@ from qiskit.circuit.library import ZZFeatureMap, TwoLocal, RealAmplitudes, Effic
 from qiskit_algorithms.optimizers import SPSA, COBYLA
 import pandas as pd
 from multiprocessing import Process
+import multiprocessing
 
 import src.dataset_subclasses as ds
-from autoencoder_subclasses import TitanicSurvivalOneHotAutoencoder, TitanicSurvivalEmbeddingAutoencoder, TitanicSurvivalDeepEmbeddingAutoencoder
-
-
+import src.aes.ae_subclasses as ae
 
 # Set OpenMP threading for Qiskit's simulators
 os.environ["OMP_NUM_THREADS"] = str(int(os.cpu_count() * 0.8))  # Use 80% of cores
@@ -26,7 +25,7 @@ os.environ["NUMEXPR_NUM_THREADS"] = os.environ["OMP_NUM_THREADS"]
 
 
 
-def run_experiment1(X_train, X_test, y_train, y_test, n_qubits: int, dataset_name: str):
+def run_experiment_config(X_train, X_test, y_train, y_test, n_qubits: int, dataset_name: str):
     """Train and evaluate a VQC model on a given dataset split."""
     print(f"\n=== Running VQC on {dataset_name} ({n_qubits} qubits) ===")
 
@@ -91,26 +90,6 @@ def run_experiment1(X_train, X_test, y_train, y_test, n_qubits: int, dataset_nam
     print(f"Classification report:\n{classification_report(y_test, y_pred, zero_division=0)}")
 
 
-def main1():
-    # Each tuple: (dataset_name, preprocessor class, num_qubits)
-    dataset_configs = [
-        ("TitanicSurvival", ds.TitanicSurvivalFAMDPreprocessor, 7),
-        ("TitanicClass", ds.TitanicClassFAMDPreprocessor, 9),
-        ("Obesity", ds.ObesityFAMDPreprocessor, 4),
-        # ("Coverage", ds.CoverageFAMDPreprocessor, 8)
-    ]
-
-    for name, PreprocessorClass, n_qubits in dataset_configs:
-        print(f"\n--- Preprocessing {name} dataset ---")
-        preprocessor = PreprocessorClass()
-        X_train, X_test, y_train_raw, y_test_raw = preprocessor.process_dataset()
-
-
-        
-
-        
-        run_experiment(X_train, X_test, y_train, y_test, n_qubits, name)
-
 
 def run_experiment(X_train, X_test, y_train, y_test, n_qubits: int, dataset_name: str):
     print(f"\n\033[92m=== Running VQC on {dataset_name} ({n_qubits} qubits) ===\033[0m")  # Green
@@ -118,7 +97,7 @@ def run_experiment(X_train, X_test, y_train, y_test, n_qubits: int, dataset_name
     start_time = time.time()
     feature_map = ZZFeatureMap(feature_dimension=n_qubits, reps=3)
     ansatz = RealAmplitudes(num_qubits=n_qubits, reps=3, entanglement="full")
-    optimizer = COBYLA(maxiter=1000)
+    optimizer = COBYLA(maxiter=400)
 
     loss_vals = []
 
@@ -172,6 +151,27 @@ def run_experiment(X_train, X_test, y_train, y_test, n_qubits: int, dataset_name
         print(f"[{dataset_name}] Time taken: {minutes:.0f}m {seconds:.1f}s")
 
 
+def run_preprocessing(name, preprocessorclass, ae_dim):
+    # Limit threads during preprocessing/autoencoder phase
+    n_threads = "2"
+    os.environ["OMP_NUM_THREADS"] = n_threads
+    os.environ["OPENBLAS_NUM_THREADS"] = n_threads
+    os.environ["MKL_NUM_THREADS"] = n_threads
+    os.environ["VECLIB_MAXIMUM_THREADS"] = n_threads
+    os.environ["NUMEXPR_NUM_THREADS"] = n_threads
+    
+    print(f"\033[94m[{name}] Preprocessing with {n_threads} threads\033[0m")
+
+    # Define and run the preprocessing
+    preprocessor = preprocessorclass(ae_dim=ae_dim)
+    return preprocessor.run_steps()
+
+def preprocess_worker(name, preprocessorclass, ae_dim, return_dict):
+    # Run the preprocessing
+    result = run_preprocessing(name, preprocessorclass, ae_dim)
+    # Store the result in the shared dictionary
+    return_dict[name] = result
+
 def main():
     # dataset_configs = [
     #     ("TitanicSurvival", ds.TitanicSurvivalFAMDPreprocessor, 7),
@@ -184,46 +184,93 @@ def main():
     #     ("Obesity", ds.ObesityScalerPreprocessor, 3),
     # ]
 
+    # dataset_configs = [
+    #     ("TitanicOH", ae.TitanicSurvivalOneHotAutoencoder, 2),
+    #     ("TitanicEmb", ae.TitanicSurvivalEmbeddingAutoencoder, 2),
+    #     ("TitanicEmbDeep", ae.TitanicSurvivalDeepEmbeddingAutoencoder, 3),
     dataset_configs = [
-        ("TitanicOH", TitanicSurvivalOneHotAutoencoder, 2),
-        ("TitanicEmb", TitanicSurvivalEmbeddingAutoencoder, 2),
-        ("TitanicEmbDeep", TitanicSurvivalDeepEmbeddingAutoencoder, 3),
+        # ("TitanicSurvival_EmbeddedAE_Scaled", ae.TitanicSurvival_EmbeddedAE_Scaled, 1),
+        # ("TitanicSurvival_OneHotAE_Scaled", ae.TitanicSurvival_OneHotAE_Scaled, 2),
+        ("TitanicClass_EmbeddedAE_Scaled", ae.TitanicClass_EmbeddedAE_Scaled, 1),
+        ("TitanicClass_OneHotAE_Scaled", ae.TitanicClass_OneHotAE_Scaled, 1),
+        # ("Obesity_EmbeddedAE_Scaled", ae.Obesity_EmbeddedAE_Scaled, 1),
+        # ("Obesity_OneHotAE_Scaled", ae.Obesity_OneHotAE_Scaled, 1),
+        ("Coverage_EmbeddedAE_Scaled", ae.Coverage_EmbeddedAE_Scaled, 1),
+        ("Coverage_OneHotAE_Scaled", ae.Coverage_OneHotAE_Scaled, 1)
     ]
 
+    # reprocess all datasets in batches
+    batch_size = 4  # Number of concurrent preprocessing jobs
+    preprocessed_data = {}
+    
+    for i in range(0, len(dataset_configs), batch_size):
+        # Get the current batch of dataset configs
+        batch = dataset_configs[i:i + batch_size]
+        
+        # Create a manager for multiprocessing
+        with multiprocessing.Manager() as manager:
+            # Create a shared dictionary to store the results
+            return_dict = manager.dict()
+            processes = []
+            
+            print(f"\033[94mPreprocessing batch {i//batch_size + 1}\033[0m")
 
+            # Create a process for each dataset in the batch
+            for name, preprocessorclass, ae_dim in batch:
+                process = Process(
+                    target=preprocess_worker,
+                    args=(name, preprocessorclass, ae_dim, return_dict)
+                )
+                processes.append(process)
+                process.start()
+                time.sleep(2)  # Stagger start times
+            
+            # Wait for all processes to complete
+            for process in processes:
+                process.join()
+
+            # Update the preprocessed data dictionary with the results from this batch
+            preprocessed_data.update(dict(return_dict))
+            
+        print(f"\033[94mPreprocessing batch {i//batch_size + 1} complete\033[0m")
+
+    # Reset thread count for VQCs
+    n_threads = str(int(os.cpu_count() * 0.8))
+    os.environ["OMP_NUM_THREADS"] = n_threads
+    os.environ["OPENBLAS_NUM_THREADS"] = n_threads
+    os.environ["MKL_NUM_THREADS"] = n_threads
+    os.environ["VECLIB_MAXIMUM_THREADS"] = n_threads
+    os.environ["NUMEXPR_NUM_THREADS"] = n_threads
+
+    # Run all VQC processes together
     processes = []
-
-    for name, PreprocessorClass, n_qubits in dataset_configs:
-        def worker(name=name, PreprocessorClass=PreprocessorClass):
-            print(f"\033[94m[{name}] Worker started\033[0m")  # Blue
-
-            print(f"\033[94m[{name}] Preprocessing dataset...\033[0m")  # Blue
-            preprocessor = PreprocessorClass()
-            X_train, X_test, y_train_raw, y_test_raw = preprocessor.process_dataset()
+    for name, preprocessorclass, ae_dim in dataset_configs:
+        # Get the preprocessed data splits
+        X_train, X_test, y_train_raw, y_test_raw = preprocessed_data[name]
+        
+        def vqc_worker(name=name, X_train=X_train, X_test=X_test, y_train_raw=y_train_raw, y_test_raw=y_test_raw):
+            # Get the number of qubits
             n_qubits = X_train.shape[1]
-            X_train = pd.DataFrame(X_train)
-            X_test = pd.DataFrame(X_test)
-            X_train = X_train.select_dtypes(exclude=['category'])
-            X_test = X_test.select_dtypes(exclude=['category'])
-            print(X_train.columns)
-            print(X_train.dtypes)
-
+            # Convert the data splits to dataframes and numpy arrays
+            X_train_df = pd.DataFrame(X_train)
+            X_test_df = pd.DataFrame(X_test)
             y_train = pd.Series(y_train_raw).reset_index(drop=True).to_numpy()
             y_test = pd.Series(y_test_raw).reset_index(drop=True).to_numpy()
+            
+            # Run the VQC experiment
+            print(f"\033[94m[{name}] Starting VQC experiment with {n_qubits} qubits...\033[0m")
+            run_experiment(X_train_df, X_test_df, y_train, y_test, n_qubits, name)
+        
+        # Create a process for each VQC experiment
+        process = Process(target=vqc_worker)
+        process.start()
+        processes.append(process)
 
-            print(f"\033[94m[{name}] Starting experiment with {n_qubits} qubits...\033[0m")  # Blue
-            run_experiment(X_train, X_test, y_train, y_test, n_qubits, name)
-            print(f"\033[94m[{name}] Experiment complete. Worker exiting.\n\033[0m")  # Blue
+    print("\033[94mWaiting for all VQC processes to complete...\033[0m")
+    for process in processes:
+        process.join()
 
-        p = Process(target=worker)
-        p.start()
-        processes.append(p)
-
-    print("\033[94mWaiting for all workers to complete...\033[0m")  # Blue
-    for p in processes:
-        p.join()
-
-    print("\033[94mAll experiments complete.\033[0m")  # Blue
+    print("\033[94mAll experiments complete.\033[0m")
 
 
 if __name__ == "__main__":
