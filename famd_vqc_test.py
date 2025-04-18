@@ -126,6 +126,7 @@ def run_experiment(X_train, X_test, y_train, y_test, n_qubits: int, dataset_name
         ax.set_title(f"Loss vs Iteration - {dataset_name}")
         ax.set_xlabel("Iteration")
         ax.set_ylabel("Loss")
+        ax.set_ylim(bottom=0)
         ax.legend()
         ax.grid(True)
         plot_path = Path(f"results/plots/loss_plot_{dataset_name}_{time.strftime('%y%m%d%H%M')}.png")
@@ -191,14 +192,14 @@ def main():
     dataset_configs = [
         # ("TitanicSurvival_EmbeddedAE_Scaled", ae.TitanicSurvival_EmbeddedAE_Scaled, 1),
         # ("TitanicSurvival_OneHotAE_Scaled", ae.TitanicSurvival_OneHotAE_Scaled, 2),
-        ("TitanicClass_EmbeddedAE_Scaled", ae.TitanicClass_EmbeddedAE_Scaled, 1),
-        ("TitanicClass_OneHotAE_Scaled", ae.TitanicClass_OneHotAE_Scaled, 1),
-        # ("Obesity_EmbeddedAE_Scaled", ae.Obesity_EmbeddedAE_Scaled, 1),
-        # ("Obesity_OneHotAE_Scaled", ae.Obesity_OneHotAE_Scaled, 1),
+        # ("TitanicClass_EmbeddedAE_Scaled", ae.TitanicClass_EmbeddedAE_Scaled, 1),
+        # ("TitanicClass_OneHotAE_Scaled", ae.TitanicClass_OneHotAE_Scaled, 1),
+        ("Obesity_EmbeddedAE_Scaled", ae.Obesity_EmbeddedAE_Scaled, 1),
+        ("Obesity_OneHotAE_Scaled", ae.Obesity_OneHotAE_Scaled, 1),
         ("Coverage_EmbeddedAE_Scaled", ae.Coverage_EmbeddedAE_Scaled, 1),
         ("Coverage_OneHotAE_Scaled", ae.Coverage_OneHotAE_Scaled, 1)
     ]
-
+    # TODO: Create autoencoder pipeline for multiple instances of autoencoders
     # reprocess all datasets in batches
     batch_size = 4  # Number of concurrent preprocessing jobs
     preprocessed_data = {}
