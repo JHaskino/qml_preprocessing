@@ -3,6 +3,8 @@ import torch.nn as nn
 import torch.optim as optim
 import numpy as np
 import pandas as pd
+from src.transform_utils import MinMaxScaleTransform, StandardScaleTransform, OneHotTransform
+
 
 class BaseAutoencoder(nn.Module):
     def __init__(self,
@@ -68,8 +70,17 @@ class BaseAutoencoder(nn.Module):
         train_tensor = torch.tensor(X_train, dtype=torch.float32)
         val_tensor = torch.tensor(X_val, dtype=torch.float32)
 
-        train_tensor = (train_tensor - train_tensor.min()) / (train_tensor.max() - train_tensor.min())
-        val_tensor = (val_tensor - val_tensor.min()) / (val_tensor.max() - val_tensor.min())
+        train_min = train_tensor.min(dim=0, keepdim=True).values
+        train_max = train_tensor.max(dim=0, keepdim=True).values
+        train_range = train_max - train_min
+        train_range[train_range == 0] = 1  # prevent division by zero
+        train_tensor = (train_tensor - train_min) / train_range
+
+        val_min = val_tensor.min(dim=0, keepdim=True).values
+        val_max = val_tensor.max(dim=0, keepdim=True).values
+        val_range = val_max - val_min
+        val_range[val_range == 0] = 1
+        val_tensor = (val_tensor - val_min) / val_range
 
         for epoch in range(self.epochs):
             self.train()
@@ -119,16 +130,65 @@ class BaseAutoencoder(nn.Module):
         
         # Build and train model
         self.build_model()
-        self.train_model(X_train, X_test)
+        
+        # Convert DataFrames to numpy arrays before creating tensors
+        X_train_np = X_train.to_numpy()
+        X_test_np = X_test.to_numpy()
+        
+        self.train_model(X_train_np, X_test_np)
         
         # Extract embeddings
         with torch.no_grad():
             # Convert numpy arrays to tensors before encoding
-            X_train_tensor = torch.tensor(X_train, dtype=torch.float32)
-            X_test_tensor = torch.tensor(X_test, dtype=torch.float32)
+            X_train_tensor = torch.tensor(X_train_np, dtype=torch.float32)
+            X_test_tensor = torch.tensor(X_test_np, dtype=torch.float32)
             Z_tr = self.encode(X_train_tensor).cpu().numpy()
             Z_te = self.encode(X_test_tensor).cpu().numpy()
         
         # Create DataFrames with named columns
         cols = [f"_{i}" for i in range(self.encoding_dim)]
         return pd.DataFrame(Z_tr, columns=cols), pd.DataFrame(Z_te, columns=cols)
+
+
+
+class BaseNumericalAutoencoder(BaseAutoencoder):
+    def __init__(self,
+                 encoding_dim: int = 2,
+                 hidden_dims: list[int] | None = None,
+                 lr: float = 1e-3,
+                 epochs: int = 100,
+                 batch_size: int = 64,
+                 scale: str | None = "minmax"):
+        super().__init__(
+            encoding_dim=encoding_dim,
+            hidden_dims=hidden_dims,
+            lr=lr,
+            epochs=epochs,
+            batch_size=batch_size
+        )
+        # choose a scaler or None
+        if scale == "minmax":
+            self.scaler = MinMaxScaleTransform()
+        elif scale == "standard":
+            self.scaler = StandardScaleTransform()
+        elif scale is None:
+            self.scaler = None
+        else:
+            raise ValueError(f"Unknown scale mode: {scale!r}")
+
+    def run(self,
+            X_train_num: pd.DataFrame,
+            X_test_num: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+        # if scaler is set, apply it; otherwise assume data already scaled
+        if self.scaler is not None:
+            X_tr_scaled, X_te_scaled = self.scaler.transform(
+                X_train_num, X_test_num,
+                numerical_cols=X_train_num.columns,
+                categorical_cols=[]
+            )
+        else:
+            X_tr_scaled, X_te_scaled = X_train_num.copy(), X_test_num.copy()
+
+        # now hand off to BaseAutoencoder.run (which
+        # will do its own build/train/encode steps)
+        return super().run(X_tr_scaled, X_te_scaled)

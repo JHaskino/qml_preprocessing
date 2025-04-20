@@ -158,7 +158,7 @@ class CoveragePreprocessor(DatasetPreprocessor):
         self.numerical_cols = ['Elevation', 'Aspect', 'Slope', 'Horizontal_Distance_To_Hydrology', 'Vertical_Distance_To_Hydrology', 'Horizontal_Distance_To_Roadways', 'Hillshade_9am', 'Hillshade_Noon', 'Hillshade_3pm', 'Horizontal_Distance_To_Fire_Points' ]
         self.categorical_cols = ['Soil_Type_Ordinal', 'Wilderness_Area_Ordinal']
         self.target_col = 'Cover_Type'
-        self.sample_frac = 0.12
+        self.sample_frac = 0.24
 
 
 class CoverageScalerPreprocessor(CoveragePreprocessor, StandardScaleTransform):

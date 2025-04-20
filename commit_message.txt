@@ -1,4 +1,3 @@
-- Added testing of initial embedding and autoencoding subclasses to VQC testing module for all datasets
-- Set structure for cat embedding, autoencoding and database processing
-- Moved scalers, onehot encoder and FAMD transform to transform_utils
-- Added notebook testing of embedding and autoencoding subclasses
+- Moved loss plot to function in plots.py
+- Added notebook testing of more embedding and autoencoding subclasses
+- Added PCA and more AE subclasses to VQC testing module

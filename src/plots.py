@@ -3,8 +3,8 @@ import matplotlib.pyplot as plt
 from sklearn.metrics.pairwise import cosine_similarity
 import seaborn as sns
 from pathlib import Path
+import time
 
-from pipeline import PreprocessingPipeline
 
 csv_path=Path("../data/obesity_data.csv")
 
@@ -24,11 +24,11 @@ def plot_engine_similarity():
     # Run pipeline for each engine
     for engine in engines:
         print(f"Run with {engine} engine")
-        pipeline = PreprocessingPipeline(sample_fraction=0.9, engine=engine, csv_path=csv_path)
-        _, _, _, _, famd = pipeline.run_pipeline()
+        # pipeline = PreprocessingPipeline(sample_fraction=0.9, engine=engine, csv_path=csv_path)
+        # _, _, _, _, famd = pipeline.run_pipeline()
         
         # Store column coordinates
-        engine_results.append(famd.column_coordinates_.values.T)
+        # engine_results.append(famd.column_coordinates_.values.T)
 
     # Plot similarity heatmap
     plot_similarity_heatmap(engine_results, engine_ylabel, engine_title, engine_yticklabels)
@@ -53,11 +53,11 @@ def plot_iteration_similarity():
     # Run pipeline for each iteration in sequence
     for n_iter in iter_sequence:
         print(f"Run with {n_iter} iterations")
-        pipeline = PreprocessingPipeline(sample_fraction=0.9, n_iter=n_iter, csv_path=csv_path)
-        _, _, _, _, famd = pipeline.run_pipeline()
+        # pipeline = PreprocessingPipeline(sample_fraction=0.9, n_iter=n_iter, csv_path=csv_path)
+        # _, _, _, _, famd = pipeline.run_pipeline()
 
         # Store column coordinates
-        iter_results.append(famd.column_coordinates_.values.T)
+        # iter_results.append(famd.column_coordinates_.values.T)
 
     # Plot similarity heatmap
     plot_similarity_heatmap(iter_results, iter_ylabel, iter_title, iter_yticklabels)
@@ -135,14 +135,36 @@ def plot_explained_variance(eigenvalues_summary):
     plt.close()
 
 
-def plot_eigenvalues_and_explained_variance():
+# def plot_eigenvalues_and_explained_variance():
     # Run pipeline
-    pipeline = PreprocessingPipeline(sample_fraction=0.9, csv_path=csv_path)
-    _, _, _, _, famd = pipeline.run_pipeline()
+    # pipeline = PreprocessingPipeline(sample_fraction=0.9, csv_path=csv_path)
+    # _, _, _, _, famd = pipeline.run_pipeline()
     
     # Plot eigenvalues and explained variance
-    plot_eigenvalues(famd.eigenvalues_summary)
-    plot_explained_variance(famd.eigenvalues_summary)
+    # plot_eigenvalues(famd.eigenvalues_summary)
+    # plot_explained_variance(famd.eigenvalues_summary)
+
+
+
+def save_loss_plot(loss_vals, dataset_name):
+    fig, ax = plt.subplots()
+    ax.plot(range(len(loss_vals)), loss_vals, label="Loss")
+    ax.set_title(f"Loss vs Iteration - {dataset_name}")
+    ax.set_xlabel("Iteration")
+    ax.set_ylabel("Loss")
+    ax.set_ylim(bottom=0)
+    ax.legend()
+    ax.grid(True)
+    plot_path = Path(f"plots/loss_plot_{dataset_name}_{time.strftime('%y%m%d%H%M')}.png")
+    plot_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(plot_path)
+    plt.close(fig)
+
+    return plot_path
+
+
+
+
 
 def main():
     # Ensure plots directory exists
@@ -152,7 +174,7 @@ def main():
     # Run all plotting functions
     plot_engine_similarity()
     plot_iteration_similarity()
-    plot_eigenvalues_and_explained_variance()
+    # plot_eigenvalues_and_explained_variance()
 
 if __name__ == '__main__':
     main()

@@ -42,8 +42,9 @@ class MinMaxScaleTransform:
 class OneHotTransform:
     def transform(self, X_train_cat, X_test_cat):
         oh_encoder = OneHotEncoder(sparse_output=False)
-        return oh_encoder.fit_transform(X_train_cat), oh_encoder.transform(X_test_cat)
-
+        X_train_oh = pd.DataFrame(oh_encoder.fit_transform(X_train_cat))
+        X_test_oh = pd.DataFrame(oh_encoder.transform(X_test_cat))
+        return X_train_oh, X_test_oh
 
 class FAMDTransform:
     def transform(self, X_train, X_test, n_components=5):

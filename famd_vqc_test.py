@@ -1,18 +1,22 @@
-import json
-import time
 import os
-import numpy as np
-import matplotlib.pyplot as plt
-import yaml
+import time
+import json
 from pathlib import Path
+import multiprocessing
+from multiprocessing import Process
+import yaml
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
 from sklearn.metrics import accuracy_score, classification_report
 from qiskit_machine_learning.algorithms.classifiers import VQC
 from qiskit.circuit.library import ZZFeatureMap, TwoLocal, RealAmplitudes, EfficientSU2, PauliFeatureMap
 from qiskit_algorithms.optimizers import SPSA, COBYLA
-import pandas as pd
-from multiprocessing import Process
-import multiprocessing
 
+
+from src.plots import save_loss_plot
 import src.dataset_subclasses as ds
 import src.aes.ae_subclasses as ae
 
@@ -121,17 +125,7 @@ def run_experiment(X_train, X_test, y_train, y_test, n_qubits: int, dataset_name
 
     finally:
         # Save loss plot regardless
-        fig, ax = plt.subplots()
-        ax.plot(range(len(loss_vals)), loss_vals, label="Loss")
-        ax.set_title(f"Loss vs Iteration - {dataset_name}")
-        ax.set_xlabel("Iteration")
-        ax.set_ylabel("Loss")
-        ax.set_ylim(bottom=0)
-        ax.legend()
-        ax.grid(True)
-        plot_path = Path(f"results/plots/loss_plot_{dataset_name}_{time.strftime('%y%m%d%H%M')}.png")
-        fig.savefig(plot_path)
-        plt.close(fig)
+        plot_path = save_loss_plot(loss_vals, dataset_name)
         print(f"\033[95m[{dataset_name}] Final loss plot saved to {plot_path.absolute()}\033[0m")  # Magenta
 
         # Score the model with available parameters
@@ -194,10 +188,13 @@ def main():
         # ("TitanicSurvival_OneHotAE_Scaled", ae.TitanicSurvival_OneHotAE_Scaled, 2),
         # ("TitanicClass_EmbeddedAE_Scaled", ae.TitanicClass_EmbeddedAE_Scaled, 1),
         # ("TitanicClass_OneHotAE_Scaled", ae.TitanicClass_OneHotAE_Scaled, 1),
-        ("Obesity_EmbeddedAE_Scaled", ae.Obesity_EmbeddedAE_Scaled, 1),
-        ("Obesity_OneHotAE_Scaled", ae.Obesity_OneHotAE_Scaled, 1),
-        ("Coverage_EmbeddedAE_Scaled", ae.Coverage_EmbeddedAE_Scaled, 1),
-        ("Coverage_OneHotAE_Scaled", ae.Coverage_OneHotAE_Scaled, 1)
+        # ("Obesity_EmbeddedAE_Scaled", ae.Obesity_EmbeddedAE_Scaled, 1),
+        # ("Obesity_OneHotAE_Scaled", ae.Obesity_OneHotAE_Scaled, 1),
+        # ("Coverage_EmbeddedAE_Scaled", ae.Coverage_EmbeddedAE_Scaled, 1),
+        # ("Coverage_OneHotAE_Scaled", ae.Coverage_OneHotAE_Scaled, 1)
+        ("Coverage_CatAE_NumPCA_Scaled", ae.Coverage_CatAE_NumPCA_Scaled, 1),
+        # ("Obesity_CatAE_NumPCA_Scaled", ae.Obesity_CatAE_NumPCA_Scaled, 1),
+
     ]
     # TODO: Create autoencoder pipeline for multiple instances of autoencoders
     # reprocess all datasets in batches
