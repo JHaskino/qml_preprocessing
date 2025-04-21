@@ -155,14 +155,14 @@ def run_gridsearch(X_train, X_test, y_train, y_test, n_qubits: int, dataset_name
 
         if best_model:
             # Save the best model to a timestamped file
-            model_dir = Path("results/models")
-            model_dir.mkdir(parents=True, exist_ok=True)  # Ensure directories exist
+            # model_dir = Path("results/models")
+            # model_dir.mkdir(parents=True, exist_ok=True)  # Ensure directories exist
 
-            model_path = model_dir / f"{dataset_name}_model_{datetime.now().strftime("%Y%m%d_%H%M%S")}.pkl"
-            with open(model_path, "wb") as f:
-                pickle.dump(best_model, f)
+            # model_path = model_dir / f"{dataset_name}_model_{datetime.now().strftime("%Y%m%d_%H%M%S")}.pkl"
+            # with open(model_path, "wb") as f:
+            #     pickle.dump(best_model, f)
 
-            print(f"\033[96m[{dataset_name}] Best model saved to {model_path.absolute()}\033[0m")  # Cyan
+            # print(f"\033[96m[{dataset_name}] Best model saved to {model_path.absolute()}\033[0m")  # Cyan
 
 
             # Save loss plot
@@ -316,7 +316,56 @@ def run_gridsearch_1(X_train, X_test, y_train, y_test, n_qubits: int, dataset_na
 
         minutes, seconds = divmod(time.time() - start_time, 60)
         print(f"\n[{dataset_name}] Time taken: {minutes:.0f}m {seconds:.1f}s")
-
+# def load_and_test_model(model_path, X_test, y_test):
+#     """
+#     Load a saved model from a pickle file and test it on new data.
+    
+#     Args:
+#         model_path (str or Path): Path to the saved model pickle file
+#         X_test (DataFrame or ndarray): Test features
+#         y_test (ndarray): Test labels
+        
+#     Returns:
+#         VQCWrapper: The reconstructed model
+#     """
+#     # Load the saved model data
+#     with open(model_path, "rb") as f:
+#         model_data = pickle.load(f)
+    
+#     # Extract the hyperparameters and model components
+#     hyperparams = model_data['hyperparameters']
+#     n_qubits = model_data['n_qubits']
+    
+#     # Create a new VQCWrapper instance with the saved hyperparameters
+#     vqc = VQCWrapper(
+#         n_qubits=n_qubits,
+#         bar_desc="Loaded model",
+#         **hyperparams
+#     )
+    
+#     # Restore the model's state
+#     if 'weights' in model_data and model_data['weights'] is not None:
+#         vqc.weights = model_data['weights']
+#     if 'best_parameters' in model_data and model_data['best_parameters'] is not None:
+#         vqc.best_parameters = model_data['best_parameters']
+#     if 'loss_vals' in model_data and model_data['loss_vals'] is not None:
+#         vqc.loss_vals = model_data['loss_vals']
+#     if 'feature_map_params' in model_data and model_data['feature_map_params'] is not None:
+#         vqc.feature_map_params = model_data['feature_map_params']
+#     if 'ansatz_params' in model_data and model_data['ansatz_params'] is not None:
+#         vqc.ansatz_params = model_data['ansatz_params']
+    
+#     # Rebuild the quantum circuit components if needed
+#     vqc._build_circuit()
+    
+#     # Test the model
+#     test_acc = vqc.score(X_test, y_test)
+#     y_pred = vqc.predict(X_test)
+    
+#     print(f"\nLoaded model test accuracy: {test_acc:.4f}")
+#     print(f"\nClassification report:\n{classification_report(y_test, y_pred, zero_division=0)}")
+    
+#     return vqc
 
 
 def run_preprocessing(name, preprocessorclass, ae_dim):
