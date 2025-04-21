@@ -11,7 +11,7 @@ src/__pycache__/*
 !commit_message.txt
 src/plots/*
 data/*
-
+plots/*
 
 # Include files
 !venv/lib/python3.12/site-packages/prince/famd.py

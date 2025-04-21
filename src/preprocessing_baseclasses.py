@@ -11,6 +11,7 @@ class DatasetPreprocessor:
         self.selected_features = []
         self.target_col = None
         self.sample_frac = 1.0
+        self.post_frac = 1.0
 
         self.df = None
         self.X_train_init = None
@@ -54,6 +55,7 @@ class DatasetPreprocessor:
         df = self.feature_engineering(df)
         df = self.update_feature_lists(df)
         df = self.categorical_encoding(df)
+        df = df.sample(frac=self.post_frac, random_state=42)
         self.X_train_init, self.X_test_init = self.dataset_split(df)
 
 

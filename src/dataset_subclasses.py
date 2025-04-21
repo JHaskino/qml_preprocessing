@@ -121,6 +121,7 @@ class ObesityPreprocessor(DatasetPreprocessor):
         self.categorical_cols = ['Gender', 'family_history_with_overweight', 'FAVC', 'FCVC', 'NCP', 'CAEC','SMOKE', 'CH2O', 'SCC', 'FAF', 'TUE', 'CALC', 'MTRANS']
         self.target_col = 'NObeyesdad'
         self.sample_frac = 0.7
+        self.post_frac = 0.65
 
 
 class ObesityScalerPreprocessor(ObesityPreprocessor, StandardScaleTransform):
@@ -158,7 +159,8 @@ class CoveragePreprocessor(DatasetPreprocessor):
         self.numerical_cols = ['Elevation', 'Aspect', 'Slope', 'Horizontal_Distance_To_Hydrology', 'Vertical_Distance_To_Hydrology', 'Horizontal_Distance_To_Roadways', 'Hillshade_9am', 'Hillshade_Noon', 'Hillshade_3pm', 'Horizontal_Distance_To_Fire_Points' ]
         self.categorical_cols = ['Soil_Type_Ordinal', 'Wilderness_Area_Ordinal']
         self.target_col = 'Cover_Type'
-        self.sample_frac = 0.24
+        self.sample_frac = 0.6
+        self.post_frac = 0.1
 
 
 class CoverageScalerPreprocessor(CoveragePreprocessor, StandardScaleTransform):

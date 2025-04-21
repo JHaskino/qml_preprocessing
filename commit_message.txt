@@ -1,3 +1,7 @@
-- Moved loss plot to function in plots.py
-- Added notebook testing of more embedding and autoencoding subclasses
-- Added PCA and more AE subclasses to VQC testing module
+- Created VQC wrapper class to allow for more flexibility in VQC experiments
+- Added grid search for VQC experiments for feature map, ansatz, optimizer, and loss function
+- Added later sampling of larger datasets to prevent no unmatched categorical examples but have shorter runtime
+- Added saving of best model .pkl to results directory
+- Changed progress output for AEs and embedders to be more informative and less verbose
+- Moved main experimenting from famd_vqc_test.py to main.py
+- Moved famd_vqc_test.py and ae_embed_test.ipynb to dataset testing directory
